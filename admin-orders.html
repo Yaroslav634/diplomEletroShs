@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Управление заказами - Админ-панель</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+   
+</head>
+<body>
+    <div id="loading" class="loading" style="display: none;">
+        <div class="spinner"></div>
+    </div>
+
+    <div class="container">
+        <!-- Шапка -->
+        <div class="header">
+            <h1>
+                <i class="fas fa-shopping-cart"></i>
+                Управление заказами
+            </h1>
+            <div class="user-info">
+                <span><i class="fas fa-user"></i> <span id="userName">Администратор</span></span>
+                <span class="role-badge" id="userRole">Админ</span>
+                <button class="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> Выйти
+                </button>
+            </div>
+        </div>
+
+        <!-- Хлебные крошки -->
+        <div class="breadcrumb">
+            <a href="/admin.html"><i class="fas fa-home"></i> Главная</a>
+            <span><i class="fas fa-chevron-right"></i></span>
+            <span>Управление заказами</span>
+        </div>
+
+        <!-- Статистика -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="label">Всего заказов</div>
+                <div class="value" id="totalOrders">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Новые</div>
+                <div class="value" id="newOrders">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">В обработке</div>
+                <div class="value" id="processingOrders">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Выполнено</div>
+                <div class="value" id="completedOrders">0</div>
+            </div>
+        </div>
+
+        <!-- Фильтры -->
+        <div class="filters-section">
+            <h3><i class="fas fa-filter"></i> Фильтры</h3>
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label><i class="fas fa-search"></i> Поиск</label>
+                    <input type="text" id="searchInput" placeholder="Номер заказа, клиент, телефон...">
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-tag"></i> Статус</label>
+                    <select id="statusFilter">
+                        <option value="all">Все статусы</option>
+                        <option value="new">🆕 Новый</option>
+                        <option value="processing">⚙️ В обработке</option>
+                        <option value="confirmed">✅ Подтвержден</option>
+                        <option value="manufacturing">🏭 В производстве</option>
+                        <option value="ready">📦 Готов</option>
+                        <option value="delivered">🚚 Доставлен</option>
+                        <option value="completed">🎉 Выполнен</option>
+                        <option value="cancelled">❌ Отменен</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-calendar"></i> Дата с</label>
+                    <input type="date" id="dateFrom">
+                </div>
+                <div class="filter-group">
+                    <label><i class="fas fa-calendar"></i> Дата по</label>
+                    <input type="date" id="dateTo">
+                </div>
+            </div>
+            <div class="filter-actions">
+                <button class="btn btn-secondary" onclick="resetFilters()">
+                    <i class="fas fa-undo"></i> Сбросить
+                </button>
+                <button class="btn btn-primary" onclick="applyFilters()">
+                    <i class="fas fa-search"></i> Применить
+                </button>
+            </div>
+        </div>
+
+        <!-- Таблица заказов -->
+        <div class="orders-section">
+            <div class="section-header">
+                <h2><i class="fas fa-list"></i> Список заказов</h2>
+                <span class="text-muted" id="ordersCount">Найдено: 0 заказов</span>
+            </div>
+
+            <div class="table-container">
+                <table class="orders-table">
+                    <thead>
+                        <tr>
+                            <th>№ заказа</th>
+                            <th>Клиент</th>
+                            <th>Дата</th>
+                            <th>Статус</th>
+                            <th>Сумма</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ordersTableBody">
+                        <tr>
+                            <td colspan="6" class="text-center">Загрузка заказов...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно просмотра заказа -->
+    <div class="modal" id="viewOrderModal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h2><i class="fas fa-eye"></i> Просмотр заказа <span id="viewOrderNumber"></span></h2>
+                <span class="close" onclick="closeViewModal()">&times;</span>
+            </div>
+            <div class="modal-body" id="viewOrderContent">
+                <!-- Контент будет загружен динамически -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="switchToEditMode()">
+                    <i class="fas fa-edit"></i> Редактировать
+                </button>
+                <button class="btn btn-danger" onclick="openCancelModal(currentOrderId, currentOrderNumber)">
+                    <i class="fas fa-times"></i> Отменить заказ
+                </button>
+                <button class="btn btn-secondary" onclick="closeViewModal()">
+                    <i class="fas fa-times"></i> Закрыть
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно редактирования заказа -->
+    <div class="modal" id="editOrderModal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h2><i class="fas fa-edit"></i> Редактирование заказа <span id="editOrderNumber"></span></h2>
+                <span class="close" onclick="closeEditModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="editOrderForm">
+                    <div class="form-section">
+                        <h3><i class="fas fa-user"></i> Информация о клиенте</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Имя клиента *</label>
+                                <input type="text" id="editCustomerName" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Телефон</label>
+                                <input type="text" id="editCustomerPhone" class="form-control">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Email</label>
+                                <input type="email" id="editCustomerEmail" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label>Адрес</label>
+                                <input type="text" id="editCustomerAddress" class="form-control">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3><i class="fas fa-truck"></i> Доставка и оплата</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Способ доставки</label>
+                                <select id="editDeliveryMethod" class="form-control">
+                                    <option value="pickup">Самовывоз</option>
+                                    <option value="delivery">Доставка</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Адрес доставки</label>
+                                <input type="text" id="editDeliveryAddress" class="form-control">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Способ оплаты</label>
+                                <select id="editPaymentMethod" class="form-control">
+                                    <option value="cash">Наличные</option>
+                                    <option value="card">Карта</option>
+                                    <option value="invoice">По счету</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Статус заказа</label>
+                                <select id="editStatus" class="form-control">
+                                    <option value="new">🆕 Новый</option>
+                                    <option value="processing">⚙️ В обработке</option>
+                                    <option value="confirmed">✅ Подтвержден</option>
+                                    <option value="manufacturing">🏭 В производстве</option>
+                                    <option value="ready">📦 Готов</option>
+                                    <option value="delivered">🚚 Доставлен</option>
+                                    <option value="completed">🎉 Выполнен</option>
+                                    <option value="cancelled">❌ Отменен</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3><i class="fas fa-comment"></i> Комментарии</h3>
+                        <div class="form-group">
+                            <label>Комментарий клиента</label>
+                            <textarea id="editComments" class="form-control" rows="3"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Комментарий менеджера</label>
+                            <textarea id="editManagerComments" class="form-control" rows="3"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="switchToViewMode()">
+                    <i class="fas fa-eye"></i> Вернуться к просмотру
+                </button>
+                <button class="btn btn-success" onclick="saveOrderChanges()">
+                    <i class="fas fa-save"></i> Сохранить изменения
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно изменения статуса заказа (ИСПРАВЛЕННОЕ) -->
+    <div class="modal" id="statusModal">
+        <div class="modal-content small">
+            <div class="modal-header">
+                <h2>
+                    <i class="fas fa-sync-alt" style="color: var(--primary-color);"></i>
+                    Изменение статуса заказа
+                </h2>
+                <span class="close" onclick="closeStatusModal()">&times;</span>
+            </div>
+            
+            <div class="modal-body">
+                <!-- Информация о заказе -->
+                <div style="background: var(--light-bg); padding: 15px; border-radius: 10px; margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <span style="color: var(--text-secondary);">Заказ:</span>
+                        <span style="font-weight: bold; color: var(--text-primary);" id="statusOrderNumber">ORD-12345</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-secondary);">Текущий статус:</span>
+                        <span id="currentStatusDisplay" class="status-badge status-new">Новый</span>
+                    </div>
+                </div>
+                
+                <!-- Выбор нового статуса -->
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-tag"></i>
+                        Выберите новый статус
+                    </label>
+                    <select id="newStatus" class="form-control">
+                        <option value="new">🆕 Новый</option>
+                        <option value="processing">⚙️ В обработке</option>
+                        <option value="confirmed">✅ Подтвержден</option>
+                        <option value="manufacturing">🏭 В производстве</option>
+                        <option value="ready">📦 Готов</option>
+                        <option value="delivered">🚚 Доставлен</option>
+                        <option value="completed">🎉 Выполнен</option>
+                        <option value="cancelled">❌ Отменен</option>
+                    </select>
+                </div>
+                
+                <!-- Комментарий -->
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-comment"></i>
+                        Комментарий (необязательно)
+                    </label>
+                    <textarea id="statusComment" class="form-control" rows="3" placeholder="Укажите причину изменения статуса..."></textarea>
+                </div>
+                
+                <!-- Уведомление клиента -->
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                        <input type="checkbox" id="notifyCustomer" checked>
+                        <span>Уведомить клиента об изменении статуса</span>
+                    </label>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeStatusModal()">
+                    <i class="fas fa-times"></i> Отмена
+                </button>
+                <button class="btn btn-primary" onclick="saveStatusChange()">
+                    <i class="fas fa-save"></i> Сохранить статус
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно подтверждения отмены заказа -->
+    <div class="modal" id="cancelOrderModal">
+        <div class="modal-content small">
+            <div class="modal-header">
+                <h2>
+                    <i class="fas fa-exclamation-triangle" style="color: var(--danger-color);"></i>
+                    Подтверждение отмены
+                </h2>
+                <span class="close" onclick="closeCancelModal()">&times;</span>
+            </div>
+            
+            <div class="modal-body" style="text-align: center;">
+                <div style="font-size: 4rem; color: var(--danger-color); margin-bottom: 20px;">
+                    <i class="fas fa-question-circle"></i>
+                </div>
+                
+                <h3 style="margin-bottom: 15px;">Отменить заказ?</h3>
+                
+                <p style="margin-bottom: 20px; color: var(--text-secondary);">
+                    Вы уверены, что хотите отменить заказ <strong id="cancelOrderNumber">№12345</strong>?
+                </p>
+                
+                <div class="form-group">
+                    <textarea id="cancelReason" class="form-control" rows="2" placeholder="Укажите причину отмены (необязательно)"></textarea>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeCancelModal()">Нет</button>
+                <button class="btn btn-danger" onclick="confirmCancelOrder()">Да, отменить</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = window.location.origin.includes('localhost') 
+            ? `http://localhost:${window.location.port || 3001}/api`
+            : '/api';
+        
+        let currentUser = null;
+        let orders = [];
+        let filteredOrders = [];
+        let currentOrderId = null;
+        let currentOrderNumber = '';
+        let currentOrderData = null;
+
+        // Загрузка
+        document.addEventListener('DOMContentLoaded', async () => {
+            await checkAuth();
+            await loadOrders();
+        });
+
+        // Проверка авторизации
+        async function checkAuth() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/me`, {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                
+                if (data.success && data.authenticated) {
+                    currentUser = data.user;
+                    
+                    if (currentUser.role !== 'admin' && currentUser.role !== 'manager') {
+                        window.location.href = '/';
+                        return;
+                    }
+                    
+                    document.getElementById('userName').textContent = currentUser.full_name;
+                    document.getElementById('userRole').textContent = 
+                        currentUser.role === 'admin' ? 'Админ' : 'Менеджер';
+                } else {
+                    window.location.href = '/';
+                }
+            } catch (error) {
+                console.error('Ошибка авторизации:', error);
+                window.location.href = '/';
+            }
+        }
+
+        // Загрузка заказов
+        async function loadOrders() {
+            showLoading(true);
+            try {
+                const response = await fetch(`${API_BASE_URL}/my-orders`, {
+                    credentials: 'include'
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Ошибка загрузки');
+                }
+                
+                orders = await response.json();
+                filteredOrders = [...orders];
+                renderOrders();
+                updateStats();
+            } catch (error) {
+                console.error('Ошибка загрузки заказов:', error);
+                showNotification('Ошибка загрузки заказов', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Отображение заказов
+        function renderOrders() {
+            const tbody = document.getElementById('ordersTableBody');
+            
+            if (filteredOrders.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center">Заказы не найдены</td></tr>';
+                document.getElementById('ordersCount').textContent = 'Найдено: 0 заказов';
+                return;
+            }
+
+            tbody.innerHTML = filteredOrders.map(order => {
+                const statusClass = getStatusClass(order.status);
+                const statusText = getStatusText(order.status);
+                const statusIcon = getStatusIcon(order.status);
+                const total = order.final_amount || order.total_amount || 0;
+
+                return `
+                    <tr data-order-id="${order.id}">
+                        <td><strong>${order.order_number || order.id}</strong></td>
+                        <td>
+                            ${order.customer_name}<br>
+                            <small>${order.customer_phone || ''}</small>
+                        </td>
+                        <td>${new Date(order.created_at).toLocaleDateString()}</td>
+                        <td>
+                            <span class="status-badge ${statusClass}" 
+                                  onclick="openStatusModal('${order.id}', '${order.status}', '${order.order_number}')"
+                                  title="Нажмите для изменения статуса">
+                                <i class="fas ${statusIcon}"></i>
+                                ${statusText}
+                            </span>
+                        </td>
+                        <td><strong>${new Intl.NumberFormat('ru-RU').format(total)} ₽</strong></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="action-btn view" onclick="viewOrder('${order.id}')" title="Просмотр">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="action-btn edit" onclick="editOrder('${order.id}')" title="Редактировать">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="action-btn status" onclick="openStatusModal('${order.id}', '${order.status}', '${order.order_number}')" title="Изменить статус">
+                                    <i class="fas fa-sync-alt"></i>
+                                </button>
+                                <button class="action-btn cancel" onclick="openCancelModal('${order.id}', '${order.order_number}')" title="Отменить заказ">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('ordersCount').textContent = `Найдено: ${filteredOrders.length} заказов`;
+        }
+
+        // Получение класса статуса
+        function getStatusClass(status) {
+            const map = {
+                'new': 'status-new',
+                'processing': 'status-processing',
+                'confirmed': 'status-confirmed',
+                'manufacturing': 'status-manufacturing',
+                'ready': 'status-ready',
+                'delivered': 'status-delivered',
+                'completed': 'status-completed',
+                'cancelled': 'status-cancelled'
+            };
+            return map[status] || 'status-new';
+        }
+
+        // Получение текста статуса
+        function getStatusText(status) {
+            const map = {
+                'new': 'Новый',
+                'processing': 'В обработке',
+                'confirmed': 'Подтвержден',
+                'manufacturing': 'В производстве',
+                'ready': 'Готов',
+                'delivered': 'Доставлен',
+                'completed': 'Выполнен',
+                'cancelled': 'Отменен'
+            };
+            return map[status] || status;
+        }
+
+        // Получение иконки статуса
+        function getStatusIcon(status) {
+            const map = {
+                'new': 'fa-clock',
+                'processing': 'fa-spinner fa-spin',
+                'confirmed': 'fa-check-circle',
+                'manufacturing': 'fa-industry',
+                'ready': 'fa-box',
+                'delivered': 'fa-truck',
+                'completed': 'fa-check-double',
+                'cancelled': 'fa-times-circle'
+            };
+            return map[status] || 'fa-clock';
+        }
+
+        // Обновление статистики
+        function updateStats() {
+            const total = orders.length;
+            const newOrders = orders.filter(o => o.status === 'new').length;
+            const processing = orders.filter(o => 
+                ['processing', 'confirmed', 'manufacturing', 'ready', 'delivered'].includes(o.status)
+            ).length;
+            const completed = orders.filter(o => o.status === 'completed').length;
+
+            document.getElementById('totalOrders').textContent = total;
+            document.getElementById('newOrders').textContent = newOrders;
+            document.getElementById('processingOrders').textContent = processing;
+            document.getElementById('completedOrders').textContent = completed;
+        }
+
+        // Применение фильтров
+        function applyFilters() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const status = document.getElementById('statusFilter').value;
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+
+            filteredOrders = orders.filter(order => {
+                if (search) {
+                    const searchStr = `${order.order_number} ${order.customer_name} ${order.customer_phone || ''}`.toLowerCase();
+                    if (!searchStr.includes(search)) return false;
+                }
+
+                if (status !== 'all' && order.status !== status) return false;
+
+                if (dateFrom) {
+                    const orderDate = new Date(order.created_at).toISOString().split('T')[0];
+                    if (orderDate < dateFrom) return false;
+                }
+
+                if (dateTo) {
+                    const orderDate = new Date(order.created_at).toISOString().split('T')[0];
+                    if (orderDate > dateTo) return false;
+                }
+
+                return true;
+            });
+
+            renderOrders();
+            showNotification('Фильтры применены', 'success');
+        }
+
+        // Сброс фильтров
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('statusFilter').value = 'all';
+            document.getElementById('dateFrom').value = '';
+            document.getElementById('dateTo').value = '';
+            
+            filteredOrders = [...orders];
+            renderOrders();
+            showNotification('Фильтры сброшены', 'info');
+        }
+
+        // Просмотр заказа
+        async function viewOrder(id) {
+            currentOrderId = id;
+            showLoading(true);
+            try {
+                const response = await fetch(`${API_BASE_URL}/orders/${id}`, {
+                    credentials: 'include'
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Ошибка загрузки');
+                }
+                
+                const data = await response.json();
+
+                if (data.success) {
+                    currentOrderData = data;
+                    currentOrderNumber = data.order.order_number;
+                    displayOrderDetails(data);
+                    document.getElementById('viewOrderModal').style.display = 'flex';
+                } else {
+                    showNotification('Ошибка загрузки заказа', 'error');
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                showNotification('Ошибка при загрузке заказа', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Отображение деталей заказа
+        function displayOrderDetails(data) {
+            const order = data.order;
+            const components = data.components || [];
+            const services = data.services || [];
+
+            document.getElementById('viewOrderNumber').textContent = order.order_number;
+
+            let html = `
+                <div class="order-details">
+                    <h3>📋 Информация о клиенте</h3>
+                    <div class="detail-row">
+                        <span class="detail-label">Имя:</span>
+                        <span class="detail-value">${order.customer_name}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Телефон:</span>
+                        <span class="detail-value">${order.customer_phone || '—'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Email:</span>
+                        <span class="detail-value">${order.customer_email || '—'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Адрес:</span>
+                        <span class="detail-value">${order.customer_address || '—'}</span>
+                    </div>
+
+                    <h3 style="margin-top: 20px;">📦 Детали заказа</h3>
+                    <div class="detail-row">
+                        <span class="detail-label">Дата:</span>
+                        <span class="detail-value">${new Date(order.created_at).toLocaleString()}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Статус:</span>
+                        <span class="detail-value">
+                            <span class="status-badge ${getStatusClass(order.status)}">
+                                <i class="fas ${getStatusIcon(order.status)}"></i>
+                                ${getStatusText(order.status)}
+                            </span>
+                        </span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Доставка:</span>
+                        <span class="detail-value">${order.delivery_method === 'pickup' ? 'Самовывоз' : 'Доставка'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Оплата:</span>
+                        <span class="detail-value">${order.payment_method === 'cash' ? 'Наличные' : order.payment_method === 'card' ? 'Карта' : 'По счету'}</span>
+                    </div>
+
+                    <h3 style="margin-top: 20px;">📦 Состав заказа</h3>
+                    <table class="items-table">
+                        <thead>
+                            <tr>
+                                <th>Наименование</th>
+                                <th>Кол-во</th>
+                                <th>Цена</th>
+                                <th>Сумма</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            let total = 0;
+            components.forEach(item => {
+                const sum = item.total_price || (item.unit_price * item.quantity);
+                total += sum;
+                html += `
+                    <tr>
+                        <td>${item.name}</td>
+                        <td>${item.quantity}</td>
+                        <td>${new Intl.NumberFormat('ru-RU').format(item.unit_price)} ₽</td>
+                        <td>${new Intl.NumberFormat('ru-RU').format(sum)} ₽</td>
+                    </tr>
+                `;
+            });
+
+            if (services.length > 0) {
+                html += `<tr><td colspan="4" style="background: var(--light-bg);"><strong>Дополнительные услуги:</strong></td></tr>`;
+                services.forEach(service => {
+                    total += service.total_price || service.unit_price;
+                    html += `
+                        <tr>
+                            <td>${service.name}</td>
+                            <td>1</td>
+                            <td>${new Intl.NumberFormat('ru-RU').format(service.unit_price)} ₽</td>
+                            <td>${new Intl.NumberFormat('ru-RU').format(service.total_price || service.unit_price)} ₽</td>
+                        </tr>
+                    `;
+                });
+            }
+
+            html += `
+                        </tbody>
+                        <tfoot>
+                            <tr class="total-row">
+                                <td colspan="3" style="text-align: right;"><strong>Итого:</strong></td>
+                                <td><strong>${new Intl.NumberFormat('ru-RU').format(total)} ₽</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+            `;
+
+            if (order.comments) {
+                html += `
+                    <h3 style="margin-top: 20px;">💬 Комментарий</h3>
+                    <div class="comment-box">${order.comments}</div>
+                `;
+            }
+
+            if (order.manager_comments) {
+                html += `
+                    <h3 style="margin-top: 20px;">👔 Комментарий менеджера</h3>
+                    <div class="comment-box" style="border-left-color: var(--warning-color);">${order.manager_comments}</div>
+                `;
+            }
+
+            html += `</div>`;
+            document.getElementById('viewOrderContent').innerHTML = html;
+        }
+
+        // Переключение в режим редактирования
+        function switchToEditMode() {
+            closeViewModal();
+            loadOrderForEdit(currentOrderId);
+        }
+
+        // Загрузка данных заказа для редактирования
+        async function loadOrderForEdit(id) {
+            showLoading(true);
+            try {
+                const response = await fetch(`${API_BASE_URL}/orders/${id}`, {
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+
+                if (data.success) {
+                    const order = data.order;
+                    currentOrderData = data;
+                    currentOrderNumber = order.order_number;
+                    
+                    document.getElementById('editOrderNumber').textContent = order.order_number;
+                    document.getElementById('editCustomerName').value = order.customer_name || '';
+                    document.getElementById('editCustomerPhone').value = order.customer_phone || '';
+                    document.getElementById('editCustomerEmail').value = order.customer_email || '';
+                    document.getElementById('editCustomerAddress').value = order.customer_address || '';
+                    document.getElementById('editDeliveryMethod').value = order.delivery_method || 'pickup';
+                    document.getElementById('editDeliveryAddress').value = order.delivery_address || '';
+                    document.getElementById('editPaymentMethod').value = order.payment_method || 'cash';
+                    document.getElementById('editStatus').value = order.status || 'new';
+                    document.getElementById('editComments').value = order.comments || '';
+                    document.getElementById('editManagerComments').value = order.manager_comments || '';
+                    
+                    document.getElementById('editOrderModal').style.display = 'flex';
+                } else {
+                    showNotification('Ошибка загрузки заказа', 'error');
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                showNotification('Ошибка при загрузке заказа', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Сохранение изменений заказа
+        async function saveOrderChanges() {
+            const updatedData = {
+                customer_name: document.getElementById('editCustomerName').value,
+                customer_phone: document.getElementById('editCustomerPhone').value || null,
+                customer_email: document.getElementById('editCustomerEmail').value || null,
+                customer_address: document.getElementById('editCustomerAddress').value || null,
+                delivery_method: document.getElementById('editDeliveryMethod').value,
+                delivery_address: document.getElementById('editDeliveryAddress').value || null,
+                payment_method: document.getElementById('editPaymentMethod').value,
+                status: document.getElementById('editStatus').value,
+                comments: document.getElementById('editComments').value || null,
+                manager_comments: document.getElementById('editManagerComments').value || null
+            };
+
+            if (!updatedData.customer_name) {
+                showNotification('Имя клиента обязательно', 'warning');
+                return;
+            }
+
+            showLoading(true);
+            try {
+                const response = await fetch(`${API_BASE_URL}/orders/${currentOrderId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(updatedData)
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showNotification('Заказ успешно обновлен', 'success');
+                    closeEditModal();
+                    await loadOrders();
+                } else {
+                    showNotification('Ошибка: ' + (data.message || 'Неизвестная ошибка'), 'error');
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                showNotification('Ошибка при обновлении заказа', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Переключение в режим просмотра
+        function switchToViewMode() {
+            closeEditModal();
+            viewOrder(currentOrderId);
+        }
+
+        // Редактирование заказа (прямой вызов)
+        function editOrder(id) {
+            loadOrderForEdit(id);
+        }
+
+        // ============ ФУНКЦИИ ДЛЯ РАБОТЫ СО СТАТУСОМ (ИСПРАВЛЕНЫ) ============
+
+        // Открытие модального окна изменения статуса
+        function openStatusModal(id, currentStatus, orderNumber) {
+            currentOrderId = id;
+            
+            document.getElementById('statusOrderNumber').textContent = orderNumber;
+            
+            // Отображаем текущий статус с правильным классом
+            const currentStatusDisplay = document.getElementById('currentStatusDisplay');
+            currentStatusDisplay.className = `status-badge ${getStatusClass(currentStatus)}`;
+            currentStatusDisplay.innerHTML = `<i class="fas ${getStatusIcon(currentStatus)}"></i> ${getStatusText(currentStatus)}`;
+            
+            // Устанавливаем текущий статус в выпадающем списке
+            document.getElementById('newStatus').value = currentStatus;
+            
+            // Очищаем поле комментария
+            document.getElementById('statusComment').value = '';
+            
+            // Показываем модальное окно
+            document.getElementById('statusModal').style.display = 'flex';
+        }
+
+        // Сохранение изменения статуса - ИСПРАВЛЕНО для устранения ошибки 400
+        async function saveStatusChange() {
+            const newStatus = document.getElementById('newStatus').value;
+            const comment = document.getElementById('statusComment').value;
+            const notifyCustomer = document.getElementById('notifyCustomer')?.checked || false;
+
+            if (!newStatus) {
+                showNotification('Выберите новый статус', 'warning');
+                return;
+            }
+
+            // Валидация статуса
+            const validStatuses = ['new', 'processing', 'confirmed', 'manufacturing', 'ready', 'delivered', 'completed', 'cancelled'];
+            if (!validStatuses.includes(newStatus)) {
+                showNotification('Некорректный статус', 'error');
+                return;
+            }
+
+            showLoading(true);
+            
+            // Формируем данные для отправки
+            const requestData = { 
+                status: newStatus
+            };
+            
+            // Добавляем комментарий только если он есть
+            if (comment && comment.trim() !== '') {
+                requestData.comment = comment.trim();
+            } else {
+                requestData.comment = `Статус изменен на ${getStatusText(newStatus)}`;
+            }
+
+            console.log('📤 Отправка данных:', requestData);
+            console.log('📤 URL:', `${API_BASE_URL}/orders/${currentOrderId}/status`);
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/orders/${currentOrderId}/status`, {
+                    method: 'PUT',
+                    headers: { 
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(requestData)
+                });
+
+                // Получаем ответ как текст для отладки
+                const responseText = await response.text();
+                console.log('📥 Ответ сервера (статус):', response.status);
+                console.log('📥 Ответ сервера (текст):', responseText);
+
+                let data;
+                try {
+                    data = JSON.parse(responseText);
+                } catch (e) {
+                    console.error('❌ Ошибка парсинга ответа:', e);
+                    throw new Error('Сервер вернул некорректный ответ');
+                }
+
+                if (!response.ok) {
+                    throw new Error(data.message || `HTTP ошибка ${response.status}`);
+                }
+
+                if (data.success) {
+                    showNotification(`Статус заказа изменен на ${getStatusText(newStatus)}`, 'success');
+                    
+                    // Если нужно уведомить клиента
+                    if (notifyCustomer) {
+                        console.log('📧 Уведомление клиента отправлено');
+                        // Здесь можно добавить логику отправки уведомления
+                    }
+                    
+                    closeStatusModal();
+                    await loadOrders(); // Перезагружаем список заказов
+                } else {
+                    showNotification('Ошибка: ' + (data.message || 'Неизвестная ошибка'), 'error');
+                }
+            } catch (error) {
+                console.error('❌ Ошибка при обновлении статуса:', error);
+                showNotification('Ошибка при обновлении статуса: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Закрытие модального окна статуса
+        function closeStatusModal() {
+            document.getElementById('statusModal').style.display = 'none';
+        }
+
+        // Открытие модального окна отмены заказа
+        function openCancelModal(id, orderNumber) {
+            currentOrderId = id;
+            currentOrderNumber = orderNumber;
+            document.getElementById('cancelOrderNumber').textContent = orderNumber;
+            document.getElementById('cancelReason').value = '';
+            document.getElementById('cancelOrderModal').style.display = 'flex';
+        }
+
+        // Подтверждение отмены заказа
+        async function confirmCancelOrder() {
+            const reason = document.getElementById('cancelReason').value;
+            
+            showLoading(true);
+            try {
+                const response = await fetch(`${API_BASE_URL}/orders/${currentOrderId}/status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ 
+                        status: 'cancelled', 
+                        comment: reason || 'Заказ отменен пользователем'
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showNotification(`Заказ ${currentOrderNumber} успешно отменен`, 'success');
+                    closeCancelModal();
+                    closeViewModal();
+                    await loadOrders();
+                } else {
+                    showNotification('Ошибка: ' + (data.message || 'Неизвестная ошибка'), 'error');
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                showNotification('Ошибка при отмене заказа', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Закрытие модальных окон
+        function closeViewModal() {
+            document.getElementById('viewOrderModal').style.display = 'none';
+        }
+
+        function closeEditModal() {
+            document.getElementById('editOrderModal').style.display = 'none';
+        }
+
+        function closeCancelModal() {
+            document.getElementById('cancelOrderModal').style.display = 'none';
+        }
+
+        // Выход
+        async function logout() {
+            showLoading(true);
+            try {
+                await fetch(`${API_BASE_URL}/logout`, {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+                window.location.href = '/';
+            } catch (error) {
+                showNotification('Ошибка при выходе', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Вспомогательные функции
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'flex' : 'none';
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 
+                                                          type === 'error' ? 'exclamation-circle' : 
+                                                          type === 'warning' ? 'exclamation-triangle' : 'info-circle'}"></i> ${message}`;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

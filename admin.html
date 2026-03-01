@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель - Конфигуратор щитового оборудования</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+</head>
+<body>
+    <div id="loading" class="loading" style="display: none;">
+        <div class="spinner"></div>
+    </div>
+
+    <div id="accessDenied" style="display: none;">
+        <div class="access-denied-container">
+            <div class="access-denied">
+                <i class="fas fa-lock"></i>
+                <h2>Доступ запрещен</h2>
+                <p id="accessDeniedMessage">У вас нет прав администратора для просмотра этой страницы.</p>
+                <button onclick="window.location.href='/'" class="btn btn-primary">
+                    <i class="fas fa-home"></i> Вернуться на главную
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="adminContent" style="display: none;">
+        <div class="admin-container">
+            <div class="admin-header">
+                <h1>
+                    <i class="fas fa-cog"></i>
+                    Админ-панель
+                </h1>
+                <div class="user-info" id="userInfo">
+                    <span><i class="fas fa-user"></i> <span id="userName">Загрузка...</span></span>
+                    <span class="role-badge" id="userRole">...</span>
+                    <button class="logout-btn" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i> Выйти
+                    </button>
+                </div>
+            </div>
+            
+            <div class="stats-grid" id="statsGrid">
+                <div class="stat-card">
+                    <h4>Всего заказов</h4>
+                    <div class="stat-number" id="totalOrders">0</div>
+                </div>
+                <div class="stat-card">
+                    <h4>Новые заказы</h4>
+                    <div class="stat-number" id="newOrders">0</div>
+                </div>
+                <div class="stat-card">
+                    <h4>Компонентов</h4>
+                    <div class="stat-number" id="totalComponents">0</div>
+                </div>
+                <div class="stat-card">
+                    <h4>Категорий</h4>
+                    <div class="stat-number" id="totalCategories">0</div>
+                </div>
+            </div>
+            
+            <div class="tabs">
+                <div class="tab active" onclick="showTab('orders')">
+                    <i class="fas fa-clipboard-list"></i> Заказы
+                </div>
+                <div class="tab" onclick="showTab('components')">
+                    <i class="fas fa-microchip"></i> Компоненты
+                </div>
+                <div class="tab" onclick="showTab('categories')">
+                    <i class="fas fa-folder"></i> Категории
+                </div>
+                <div class="tab" onclick="showTab('users')">
+                    <i class="fas fa-users"></i> Пользователи
+                </div>
+            </div>
+           
+            <!-- Вкладка Заказы -->
+            <div id="tab-orders" class="tab-content active">
+                <div class="panel-section">
+                    <h3><i class="fas fa-clipboard-list"></i> Управление заказами</h3>
+                    
+                    <div class="search-box">
+                        <input type="text" id="searchOrders" placeholder="Поиск по номеру, клиенту...">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>№</th>
+                                    <th>Клиент</th>
+                                    <th>Дата</th>
+                                    <th>Статус</th>
+                                    <th>Сумма</th>
+                                    <th>Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersTable">
+                                <tr><td colspan="6" class="empty-message">Загрузка...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Вкладка Компоненты -->
+            <div id="tab-components" class="tab-content">
+                <div class="admin-panel">
+                    <!-- Форма добавления компонента -->
+                    <div class="panel-section">
+                        <h3><i class="fas fa-plus-circle"></i> Добавить компонент</h3>
+                        <form id="addComponentForm">
+                            <div class="form-group">
+                                <label><i class="fas fa-tag"></i> Название *</label>
+                                <input type="text" id="compName" required placeholder="Введите название компонента">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label><i class="fas fa-align-left"></i> Описание</label>
+                                <textarea id="compDescription" rows="3" placeholder="Описание компонента..."></textarea>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label><i class="fas fa-ruble-sign"></i> Цена *</label>
+                                    <input type="number" id="compPrice" step="0.01" required placeholder="0.00">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label><i class="fas fa-folder"></i> Категория</label>
+                                    <select id="compCategory">
+                                        <option value="">Без категории</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label><i class="fas fa-industry"></i> Производитель</label>
+                                    <input type="text" id="compManufacturer" placeholder="Например: ABB">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label><i class="fas fa-bolt"></i> Мощность</label>
+                                    <input type="text" id="compPower" placeholder="Например: 250А">
+                                </div>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label><i class="fas fa-battery-full"></i> Напряжение</label>
+                                    <input type="text" id="compVoltage" placeholder="Например: 380В">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label style="display: flex; align-items: center; gap: 10px;">
+                                        <input type="checkbox" id="compInStock" checked style="width: auto;">
+                                        <i class="fas fa-check-circle"></i> В наличии
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-success btn-block">
+                                <i class="fas fa-plus"></i> Добавить компонент
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <!-- Список компонентов -->
+                    <div class="panel-section">
+                        <h3><i class="fas fa-cubes"></i> Список компонентов</h3>
+                        
+                        <div class="search-box">
+                            <input type="text" id="searchComponents" placeholder="Поиск компонентов...">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Название</th>
+                                        <th>Цена</th>
+                                        <th>Категория</th>
+                                        <th>Наличие</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="componentsTable">
+                                    <tr><td colspan="6" class="empty-message">Загрузка...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Вкладка Категории -->
+            <div id="tab-categories" class="tab-content">
+                <div class="admin-panel">
+                    <!-- Форма добавления категории -->
+                    <div class="panel-section">
+                        <h3><i class="fas fa-folder-plus"></i> Добавить категорию</h3>
+                        <form id="addCategoryForm">
+                            <div class="form-group">
+                                <label><i class="fas fa-tag"></i> Название *</label>
+                                <input type="text" id="catName" required placeholder="Введите название категории">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label><i class="fas fa-align-left"></i> Описание</label>
+                                <textarea id="catDescription" rows="4" placeholder="Описание категории..."></textarea>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-success btn-block">
+                                <i class="fas fa-plus"></i> Добавить категорию
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <!-- Список категорий -->
+                    <div class="panel-section">
+                        <h3><i class="fas fa-folder"></i> Список категорий</h3>
+                        
+                        <div class="search-box">
+                            <input type="text" id="searchCategories" placeholder="Поиск категорий...">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Название</th>
+                                        <th>Описание</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="categoriesTable">
+                                    <tr><td colspan="4" class="empty-message">Загрузка...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Вкладка Пользователи -->
+            <div id="tab-users" class="tab-content">
+                <div class="panel-section">
+                    <h3><i class="fas fa-users"></i> Управление пользователями</h3>
+                    
+                    <div class="search-box">
+                        <input type="text" id="searchUsers" placeholder="Поиск пользователей...">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Логин</th>
+                                    <th>Имя</th>
+                                    <th>Email</th>
+                                    <th>Роль</th>
+                                    <th>Статус</th>
+                                    <th>Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTable">
+                                <tr><td colspan="7" class="empty-message">Загрузка...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно редактирования компонента -->
+    <div class="modal" id="editComponentModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-edit"></i> Редактировать компонент</h2>
+                <span class="close" onclick="closeEditComponentModal()">&times;</span>
+            </div>
+            
+            <form id="editComponentForm">
+                <input type="hidden" id="editCompId">
+                
+                <div class="form-group">
+                    <label><i class="fas fa-tag"></i> Название *</label>
+                    <input type="text" id="editCompName" required>
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-align-left"></i> Описание</label>
+                    <textarea id="editCompDescription" rows="3"></textarea>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-ruble-sign"></i> Цена *</label>
+                        <input type="number" id="editCompPrice" step="0.01" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i class="fas fa-folder"></i> Категория</label>
+                        <select id="editCompCategory">
+                            <option value="">Без категории</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-industry"></i> Производитель</label>
+                        <input type="text" id="editCompManufacturer">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i class="fas fa-bolt"></i> Мощность</label>
+                        <input type="text" id="editCompPower">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label><i class="fas fa-battery-full"></i> Напряжение</label>
+                        <input type="text" id="editCompVoltage">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label style="display: flex; align-items: center; gap: 10px;">
+                            <input type="checkbox" id="editCompInStock">
+                            <i class="fas fa-check-circle"></i> В наличии
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeEditComponentModal()">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Модальное окно редактирования категории -->
+    <div class="modal" id="editCategoryModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-edit"></i> Редактировать категорию</h2>
+                <span class="close" onclick="closeEditCategoryModal()">&times;</span>
+            </div>
+            
+            <form id="editCategoryForm">
+                <input type="hidden" id="editCatId">
+                
+                <div class="form-group">
+                    <label><i class="fas fa-tag"></i> Название *</label>
+                    <input type="text" id="editCatName" required>
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-align-left"></i> Описание</label>
+                    <textarea id="editCatDescription" rows="4"></textarea>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeEditCategoryModal()">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Модальное окно подтверждения удаления -->
+    <div class="modal" id="deleteConfirmModal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header">
+                <h2><i class="fas fa-exclamation-triangle" style="color: #e74c3c;"></i> Подтверждение удаления</h2>
+                <span class="close" onclick="closeDeleteModal()">&times;</span>
+            </div>
+            
+            <div style="text-align: center; padding: 20px;">
+                <i class="fas fa-trash-alt" style="font-size: 4rem; color: #e74c3c; margin-bottom: 20px;"></i>
+                <p id="deleteMessage" style="margin-bottom: 20px; font-size: 1.1rem;">Вы уверены, что хотите удалить этот элемент?</p>
+            </div>
+            
+            <div class="modal-footer" style="justify-content: center;">
+                <button type="button" class="btn btn-secondary" onclick="closeDeleteModal()">Отмена</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Удалить</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Переключатель темы -->
+    <div class="theme-switch-wrapper">
+        <label class="theme-switch">
+            <input type="checkbox" id="theme-toggle">
+            <span class="slider"></span>
+        </label>
+    </div>
+    
+    <script>
+        const API_BASE_URL = window.location.origin.includes('localhost') 
+            ? `http://localhost:${window.location.port || 3001}/api`
+            : '/api';
+        
+        let currentUser = null;
+        let currentEditId = null;
+        let currentDeleteType = null;
+        let currentDeleteId = null;
+        
+        // Показываем/скрываем загрузку
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'flex' : 'none';
+        }
+        
+        // Проверка авторизации при загрузке
+        document.addEventListener('DOMContentLoaded', async () => {
+            showLoading(true);
+            await checkAuth();
+            showLoading(false);
+            
+            if (currentUser && currentUser.role === 'admin') {
+                loadStats();
+                loadOrders();
+                loadComponents();
+                loadCategories();
+                loadUsers();
+                
+                // Обработчики форм
+                document.getElementById('addComponentForm').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    await addComponent();
+                });
+                
+                document.getElementById('addCategoryForm').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    await addCategory();
+                });
+                
+                document.getElementById('editComponentForm').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    await updateComponent();
+                });
+                
+                document.getElementById('editCategoryForm').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    await updateCategory();
+                });
+                
+                // Поиск
+                document.getElementById('searchOrders')?.addEventListener('input', filterOrders);
+                document.getElementById('searchComponents')?.addEventListener('input', filterComponents);
+                document.getElementById('searchCategories')?.addEventListener('input', filterCategories);
+                document.getElementById('searchUsers')?.addEventListener('input', filterUsers);
+            }
+        });
+        
+        // Проверка авторизации и роли
+        async function checkAuth() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/me`, {
+                    credentials: 'include',
+                    headers: { 'Cache-Control': 'no-cache' }
+                });
+                
+                if (!response.ok) throw new Error('Ошибка сети');
+                
+                const data = await response.json();
+                
+                if (data.success && data.authenticated && data.user) {
+                    currentUser = data.user;
+                    
+                    if (currentUser.role === 'admin') {
+                        document.getElementById('adminContent').style.display = 'block';
+                        document.getElementById('accessDenied').style.display = 'none';
+                        
+                        document.getElementById('userName').textContent = currentUser.full_name || currentUser.username;
+                        document.getElementById('userRole').textContent = 'Администратор';
+                        
+                        return true;
+                    } else {
+                        document.getElementById('adminContent').style.display = 'none';
+                        document.getElementById('accessDenied').style.display = 'block';
+                        
+                        const roleText = currentUser.role === 'manager' ? 'менеджера' : 'пользователя';
+                        document.getElementById('accessDeniedMessage').textContent = 
+                            `У вас права ${roleText}. Для доступа к админ-панели нужны права администратора.`;
+                        
+                        showNotification('У вас нет прав администратора', 'error');
+                        
+                        setTimeout(() => {
+                            window.location.href = '/';
+                        }, 3000);
+                        
+                        return false;
+                    }
+                } else {
+                    showNotification('Требуется авторизация', 'warning');
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 1500);
+                    return false;
+                }
+            } catch (error) {
+                console.error('Ошибка проверки авторизации:', error);
+                showNotification('Ошибка подключения к серверу', 'error');
+                setTimeout(() => {
+                    window.location.href = '/';
+                }, 2000);
+                return false;
+            }
+        }
+        
+        // Выход
+        async function logout() {
+            try {
+                showLoading(true);
+                await fetch(`${API_BASE_URL}/logout`, {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+                showNotification('Выход выполнен', 'success');
+                setTimeout(() => {
+                    window.location.href = '/';
+                }, 1000);
+            } catch (error) {
+                showNotification('Ошибка при выходе', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Переключение вкладок
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+        }
+        
+        // Загрузка статистики
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/stats`, {
+                    credentials: 'include'
+                });
+                
+                if (!response.ok) return;
+                
+                const stats = await response.json();
+                
+                document.getElementById('totalOrders').textContent = stats.totalOrders || 0;
+                document.getElementById('newOrders').textContent = stats.newOrders || 0;
+                document.getElementById('totalComponents').textContent = stats.totalComponents || 0;
+                document.getElementById('totalCategories').textContent = stats.totalCategories || 0;
+                
+            } catch (error) {
+                console.error('Ошибка загрузки статистики:', error);
+            }
+        }
+        
+        // ============ УПРАВЛЕНИЕ КАТЕГОРИЯМИ ============
+        
+        // Загрузка категорий
+        async function loadCategories() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/categories`, {
+                    credentials: 'include'
+                });
+                
+                if (!response.ok) return;
+                
+                const categories = await response.json();
+                
+                // Обновляем таблицу категорий
+                const tbody = document.getElementById('categoriesTable');
+                
+                if (categories.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="empty-message">Нет категорий</td></tr>';
+                } else {
+                    tbody.innerHTML = categories.map(cat => `
+                        <tr>
+                            <td><strong>${cat.id}</strong></td>
+                            <td>${cat.name}</td>
+                            <td>${cat.description || '—'}</td>
+                            <td>
+                                <div class="actions">
+                                    <button onclick="editCategory(${cat.id})" class="btn btn-small btn-primary" title="Редактировать">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button onclick="confirmDeleteCategory(${cat.id}, '${cat.name}')" class="btn btn-small btn-danger" title="Удалить">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+                
+                // Обновляем select в форме компонента
+                await loadCategoriesSelect();
+                
+                // Обновляем select в форме редактирования компонента
+                await loadEditCategoriesSelect();
+                
+            } catch (error) {
+                console.error('Ошибка загрузки категорий:', error);
+            }
+        }
+        
+        // Загрузка категорий для select
+        async function loadCategoriesSelect() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/categories`, {
+                    credentials: 'include'
+                });
+                
+                if (!response.ok) return;
+                
+                const categories = await response.json();
+                
+                const select = document.getElementById('compCategory');
+                select.innerHTML = '<option value="">Без категории</option>' +
+                    categories.map(cat => `<option value="${cat.id}">${cat.name}</option>`).join('');
+                
+            } catch (error) {
+                console.error('Ошибка загрузки категорий:', error);
+            }
+        }
+        
+        // Загрузка категорий для select в редактировании
+        async function loadEditCategoriesSelect() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/categories`, {
+                    credentials: 'include'
+                });
+                
+                if (!response.ok) return;
+                
+                const categories = await response.json();
+                
+                const select = document.getElementById('editCompCategory');
+                select.innerHTML = '<option value="">Без категории</option>' +
+                    categories.map(cat => `<option value="${cat.id}">${cat.name}</option>`).join('');
+                
+            } catch (error) {
+                console.error('Ошибка загрузки категорий:', error);
+            }
+        }
+        
+        // Добавление категории
+        async function addCategory() {
+            if (!currentUser || currentUser.role !== 'admin') {
+                showNotification('Недостаточно прав', 'error');
+                return;
+            }
+            
+            const name = document.getElementById('catName').value.trim();
+            const description = document.getElementById('catDescription').value.trim();
+            
+            if (!name) {
+                showNotification('Введите название категории', 'warning');
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                const response = await fetch(`${API_BASE_URL}/categories`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ name, description })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showNotification('Категория добавлена', 'success');
+                    document.getElementById('addCategoryForm').reset();
+                    loadCategories();
+                    loadStats();
+                } else {
+                    showNotification('Ошибка: ' + (data.message || 'Неизвестная ошибка'), 'error');
+                }
+            } catch (error) {
+                showNotification('Ошибка при добавлении', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Редактирование категории
+        async function editCategory(id) {
+            try {
+                showLoading(true);
+                const response = await fetch(`${API_BASE_URL}/categories/${id}`, {
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('editCatId').value = data.category.id;
+                    document.getElementById('editCatName').value = data.category.name;
+                    document.getElementById('editCatDescription').value = data.category.description || '';
+                    
+                    document.getElementById('editCategoryModal').style.display = 'flex';
+                } else {
+                    showNotification('Ошибка загрузки категории', 'error');
+                }
+            } catch (error) {
+                showNotification('Ошибка при загрузке', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Обновление категории
+        async function updateCategory() {
+            const id = document.getElementById('editCatId').value;
+            const name = document.getElementById('editCatName').value.trim();
+            const description = document.getElementById('editCatDescription').value.trim();
+            
+            if (!name) {
+                showNotification('Введите название категории', 'warning');
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                const response = await fetch(`${API_BASE_URL}/categories/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ name, description })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showNotification('Категория обновлена', 'success');
+                    closeEditCategoryModal();
+                    loadCategories();
+                } else {
+                    showNotification('Ошибка: ' + (data.message || 'Неизвестная ошибка'), 'error');
+                }
+            } catch (error) {
+                showNotification('Ошибка при обновлении', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Удаление категории
+        async function deleteCategory(id) {
+            try {
+                showLoading(true);
+                const response = await fetch(`${API_BASE_URL}/categories/${id}`, {
+                    method: 'DELETE',
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showNotification('Категория удалена', 'success');
+                    closeDeleteModal();
+                    loadCategories();
+                    loadStats();
+                } else {
+                    showNotification('Ошибка: ' + (data.message || 'Нельзя удалить категорию, в которой есть компоненты'), 'error');
+                }
+            } catch (error) {
+                showNotification('Ошибка при удалении', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // ============ УПРАВЛЕНИЕ КОМПОНЕНТАМИ ============
+        
+        // Загрузка компонентов
+        async function loadComponents() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/components`, {
+                    credentials: 'include'
+                });
+                
+                if (!response.ok) return;
+                
+                const components = await response.json();
+                
+                const tbody = document.getElementById('componentsTable');
+                
+                if (components.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="empty-message">Нет компонентов</td></tr>';
+                } else {
+                    tbody.innerHTML = components.map(comp => `
+                        <tr>
+                            <td><strong>${comp.id}</strong></td>
+                            <td>
+                                <strong>${comp.name}</strong><br>
+                                <small style="color: #7f8c8d;">${comp.manufacturer || ''}</small>
+                            </td>
+                            <td><strong>${new Intl.NumberFormat('ru-RU').format(comp.price)} ₽</strong></td>
+                            <td>${comp.category_name || 'Без категории'}</td>
+                            <td>
+                                <span class="stock-status ${comp.in_stock ? 'stock-in' : 'stock-out'}">
+                                    <i class="fas fa-${comp.in_stock ? 'check-circle' : 'times-circle'}"></i>
+                                    ${comp.in_stock ? 'В наличии' : 'Нет в наличии'}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="actions">
+                                    <button onclick="editComponent(${comp.id})" class="btn btn-small btn-primary" title="Редактировать">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button onclick="confirmDeleteComponent(${comp.id}, '${comp.name}')" class="btn btn-small btn-danger" title="Удалить">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+                
+            } catch (error) {
+                console.error('Ошибка загрузки компонентов:', error);
+            }
+        }
+        
+        // Добавление компонента
+        async function addComponent() {
+            if (!currentUser || currentUser.role !== 'admin') {
+                showNotification('Недостаточно прав', 'error');
+                return;
+            }
+            
+            const name = document.getElementById('compName').value.trim();
+            const price = parseFloat(document.getElementById('compPrice').value);
+            
+            if (!name) {
+                showNotification('Введите название компонента', 'warning');
+                return;
+            }
+            
+            if (!price || price <= 0) {
+                showNotification('Введите корректную цену', 'warning');
+                return;
+            }
+            
+            const componentData = {
+                name: name,
+                description: document.getElementById('compDescription').value.trim(),
+                price: price,
+                category_id: document.getElementById('compCategory').value || null,
+                manufacturer: document.getElementById('compManufacturer').value.trim(),
+                power_rating: document.getElementById('compPower').value.trim(),
+                voltage: document.getElementById('compVoltage').value.trim(),
+                in_stock: document.getElementById('compInStock').checked
+            };
+            
+            try {
+                showLoading(true);
+                const response = await fetch(`${API_BASE_URL}/components`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(componentData)
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showNotification('Компонент добавлен', 'success');
+                    document.getElementById('addComponentForm').reset();
+                    document.getElementById('compInStock').checked = true;
+                    loadComponents();
+                    loadStats();
+                } else {
+                    showNotification('Ошибка: ' + (data.message || 'Неизвестная ошибка'), 'error');
+                }
+            } catch (error) {
+                showNotification('Ошибка при добавлении', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Редактирование компонента
+        async function editComponent(id) {
+            try {
+                showLoading(true);
+                const response = await fetch(`${API_BASE_URL}/components/${id}`, {
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const comp = data.component;
+                    
+                    document.getElementById('editCompId').value = comp.id;
+                    document.getElementById('editCompName').value = comp.name;
+                    document.getElementById('editCompDescription').value = comp.description || '';
+                    document.getElementById('editCompPrice').value = comp.price;
+                    document.getElementById('editCompManufacturer').value = comp.manufacturer || '';
+                    document.getElementById('editCompPower').value = comp.power_rating || '';
+                    document.getElementById('editCompVoltage').value = comp.voltage || '';
+                    document.getElementById('editCompInStock').checked = comp.in_stock;
+                    
+                    // Устанавливаем категорию
+                    const categorySelect = document.getElementById('editCompCategory');
+                    if (comp.category_id) {
+                        categorySelect.value = comp.category_id;
+                    } else {
+                        categorySelect.value = '';
+                    }
+                    
+                    document.getElementById('editComponentModal').style.display = 'flex';
+                } else {
+                    showNotification('Ошибка загрузки компонента', 'error');
+                }
+            } catch (error) {
+                showNotification('Ошибка при загрузке', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Обновление компонента
+        async function updateComponent() {
+            const id = document.getElementById('editCompId').value;
+            const name = document.getElementById('editCompName').value.trim();
+            const price = parseFloat(document.getElementById('editCompPrice').value);
+            
+            if (!name) {
+                showNotification('Введите название компонента', 'warning');
+                return;
+            }
+            
+            if (!price || price <= 0) {
+                showNotification('Введите корректную цену', 'warning');
+                return;
+            }
+            
+            const componentData = {
+                name: name,
+                description: document.getElementById('editCompDescription').value.trim(),
+                price: price,
+                category_id: document.getElementById('editCompCategory').value || null,
+                manufacturer: document.getElementById('editCompManufacturer').value.trim(),
+                power_rating: document.getElementById('editCompPower').value.trim(),
+                voltage: document.getElementById('editCompVoltage').value.trim(),
+                in_stock: document.getElementById('editCompInStock').checked
+            };
+            
+            try {
+                showLoading(true);
+                const response = await fetch(`${API_BASE_URL}/components/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(componentData)
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showNotification('Компонент обновлен', 'success');
+                    closeEditComponentModal();
+                    loadComponents();
+                } else {
+                    showNotification('Ошибка: ' + (data.message || 'Неизвестная ошибка'), 'error');
+                }
+            } catch (error) {
+                showNotification('Ошибка при обновлении', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Удаление компонента
+        async function deleteComponent(id) {
+            try {
+                showLoading(true);
+                const response = await fetch(`${API_BASE_URL}/components/${id}`, {
+                    method: 'DELETE',
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showNotification('Компонент удален', 'success');
+                    closeDeleteModal();
+                    loadComponents();
+                    loadStats();
+                } else {
+                    showNotification('Ошибка: ' + (data.message || 'Неизвестная ошибка'), 'error');
+                }
+            } catch (error) {
+                showNotification('Ошибка при удалении', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // ============ МОДАЛЬНЫЕ ОКНА ПОДТВЕРЖДЕНИЯ ============
+        
+        function confirmDeleteCategory(id, name) {
+            currentDeleteType = 'category';
+            currentDeleteId = id;
+            document.getElementById('deleteMessage').textContent = `Удалить категорию "${name}"?`;
+            document.getElementById('deleteConfirmModal').style.display = 'flex';
+        }
+        
+        function confirmDeleteComponent(id, name) {
+            currentDeleteType = 'component';
+            currentDeleteId = id;
+            document.getElementById('deleteMessage').textContent = `Удалить компонент "${name}"?`;
+            document.getElementById('deleteConfirmModal').style.display = 'flex';
+        }
+        
+        document.getElementById('confirmDeleteBtn').onclick = function() {
+            if (currentDeleteType === 'category') {
+                deleteCategory(currentDeleteId);
+            } else if (currentDeleteType === 'component') {
+                deleteComponent(currentDeleteId);
+            }
+        };
+        
+        function closeDeleteModal() {
+            document.getElementById('deleteConfirmModal').style.display = 'none';
+            currentDeleteType = null;
+            currentDeleteId = null;
+        }
+        
+        function closeEditComponentModal() {
+            document.getElementById('editComponentModal').style.display = 'none';
+        }
+        
+        function closeEditCategoryModal() {
+            document.getElementById('editCategoryModal').style.display = 'none';
+        }
+        
+        // ============ ЗАКАЗЫ ============
+        
+        async function loadOrders() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/my-orders`, {
+                    credentials: 'include'
+                });
+                
+                if (!response.ok) return;
+                
+                const orders = await response.json();
+                
+                const tbody = document.getElementById('ordersTable');
+                
+                if (orders.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="empty-message">Нет заказов</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = orders.map(order => {
+                    const totalAmount = order.final_amount || order.total_amount || 0;
+                    
+                    let statusClass = 'status-new';
+                    let statusText = 'Новый';
+                    
+                    if (order.status === 'processing' || order.status === 'confirmed' || order.status === 'manufacturing' || order.status === 'ready' || order.status === 'delivered') {
+                        statusClass = 'status-progress';
+                        statusText = order.status === 'processing' ? 'В обработке' :
+                                     order.status === 'confirmed' ? 'Подтвержден' :
+                                     order.status === 'manufacturing' ? 'В производстве' :
+                                     order.status === 'ready' ? 'Готов' : 'Доставлен';
+                    } else if (order.status === 'completed') {
+                        statusClass = 'status-completed';
+                        statusText = 'Выполнен';
+                    } else if (order.status === 'cancelled') {
+                        statusClass = 'status-cancelled';
+                        statusText = 'Отменен';
+                    }
+                    
+                    return `
+                        <tr>
+                            <td><strong>${order.order_number || order.id}</strong></td>
+                            <td>
+                                ${order.customer_name}<br>
+                                <small>${order.customer_phone || ''}</small>
+                            </td>
+                            <td>${order.created_at ? new Date(order.created_at).toLocaleDateString() : '—'}</td>
+                            <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                            <td><strong>${new Intl.NumberFormat('ru-RU').format(totalAmount)} ₽</strong></td>
+                            <td>
+                                <div class="actions">
+                                    <button onclick="viewOrder(${order.id})" class="btn btn-small btn-primary" title="Просмотр">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button onclick="updateOrderStatus(${order.id})" class="btn btn-small btn-warning" title="Изменить статус">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+                
+            } catch (error) {
+                console.error('Ошибка загрузки заказов:', error);
+            }
+        }
+        
+        function viewOrder(id) {
+            window.location.href = `/orders.html?id=${id}`;
+        }
+        
+        async function updateOrderStatus(id) {
+            const newStatus = prompt('Введите новый статус:\nnew - Новый\nprocessing - В обработке\nconfirmed - Подтвержден\nmanufacturing - В производстве\nready - Готов\ndelivered - Доставлен\ncompleted - Выполнен\ncancelled - Отменен');
+            if (!newStatus) return;
+            
+            try {
+                showLoading(true);
+                const response = await fetch(`${API_BASE_URL}/orders/${id}/status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ status: newStatus })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showNotification('Статус заказа обновлен', 'success');
+                    loadOrders();
+                    loadStats();
+                } else {
+                    showNotification('Ошибка: ' + (data.message || 'Неизвестная ошибка'), 'error');
+                }
+            } catch (error) {
+                showNotification('Ошибка при обновлении статуса', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // ============ ПОЛЬЗОВАТЕЛИ ============
+        
+        async function loadUsers() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/users`, {
+                    credentials: 'include'
+                });
+                
+                if (!response.ok) return;
+                
+                const users = await response.json();
+                
+                const tbody = document.getElementById('usersTable');
+                
+                if (users.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="empty-message">Нет пользователей</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = users.map(user => `
+                    <tr>
+                        <td><strong>${user.id}</strong></td>
+                        <td>${user.username}</td>
+                        <td>${user.full_name || '—'}</td>
+                        <td>${user.email || '—'}</td>
+                        <td>
+                            <span class="role-badge" style="background: ${user.role === 'admin' ? '#e74c3c' : 
+                                                                          user.role === 'manager' ? '#f39c12' : '#3498db'};">
+                                ${user.role === 'admin' ? 'Админ' :
+                                  user.role === 'manager' ? 'Менеджер' : 'Пользователь'}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="status-badge ${user.is_active ? 'status-active' : 'status-inactive'}">
+                                <i class="fas fa-${user.is_active ? 'check' : 'times'}"></i>
+                                ${user.is_active ? 'Активен' : 'Заблокирован'}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="actions">
+                                <button onclick="toggleUserStatus(${user.id})" class="btn btn-small btn-warning" title="Изменить статус">
+                                    <i class="fas fa-ban"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+                
+            } catch (error) {
+                console.error('Ошибка загрузки пользователей:', error);
+            }
+        }
+        
+        async function toggleUserStatus(id) {
+            if (!currentUser || currentUser.role !== 'admin') {
+                showNotification('Недостаточно прав', 'error');
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                const response = await fetch(`${API_BASE_URL}/users/${id}/toggle`, {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showNotification('Статус пользователя изменен', 'success');
+                    loadUsers();
+                } else {
+                    showNotification('Ошибка: ' + (data.message || 'Неизвестная ошибка'), 'error');
+                }
+            } catch (error) {
+                showNotification('Ошибка при изменении статуса', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // ============ ФИЛЬТРАЦИЯ ============
+        
+        function filterOrders() {
+            const searchTerm = document.getElementById('searchOrders').value.toLowerCase();
+            const rows = document.querySelectorAll('#ordersTable tr');
+            
+            rows.forEach(row => {
+                if (row.cells && row.cells.length > 0) {
+                    const text = row.textContent.toLowerCase();
+                    row.style.display = text.includes(searchTerm) ? '' : 'none';
+                }
+            });
+        }
+        
+        function filterComponents() {
+            const searchTerm = document.getElementById('searchComponents').value.toLowerCase();
+            const rows = document.querySelectorAll('#componentsTable tr');
+            
+            rows.forEach(row => {
+                if (row.cells && row.cells.length > 0) {
+                    const text = row.textContent.toLowerCase();
+                    row.style.display = text.includes(searchTerm) ? '' : 'none';
+                }
+            });
+        }
+        
+        function filterCategories() {
+            const searchTerm = document.getElementById('searchCategories').value.toLowerCase();
+            const rows = document.querySelectorAll('#categoriesTable tr');
+            
+            rows.forEach(row => {
+                if (row.cells && row.cells.length > 0) {
+                    const text = row.textContent.toLowerCase();
+                    row.style.display = text.includes(searchTerm) ? '' : 'none';
+                }
+            });
+        }
+        
+        function filterUsers() {
+            const searchTerm = document.getElementById('searchUsers').value.toLowerCase();
+            const rows = document.querySelectorAll('#usersTable tr');
+            
+            rows.forEach(row => {
+                if (row.cells && row.cells.length > 0) {
+                    const text = row.textContent.toLowerCase();
+                    row.style.display = text.includes(searchTerm) ? '' : 'none';
+                }
+            });
+        }
+        
+        // ============ УВЕДОМЛЕНИЯ ============
+        
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 
+                                                          type === 'error' ? 'exclamation-circle' : 
+                                                          type === 'warning' ? 'exclamation-triangle' : 'info-circle'}"></i> ${message}`;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+        
+        // ============ ПЕРЕКЛЮЧЕНИЕ ТЕМЫ ============
+        
+        const themeToggle = document.getElementById('theme-toggle');
+        const currentTheme = localStorage.getItem('theme');
+
+        if (currentTheme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            themeToggle.checked = true;
+        }
+
+        themeToggle.addEventListener('change', function() {
+            if (this.checked) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                document.documentElement.setAttribute('data-theme', 'light');
+                localStorage.setItem('theme', 'light');
+            }
+        });
+
+        // Глобальные функции
+        window.logout = logout;
+        window.showTab = showTab;
+        window.viewOrder = viewOrder;
+        window.updateOrderStatus = updateOrderStatus;
+        window.editCategory = editCategory;
+        window.editComponent = editComponent;
+        window.toggleUserStatus = toggleUserStatus;
+        window.confirmDeleteCategory = confirmDeleteCategory;
+        window.confirmDeleteComponent = confirmDeleteComponent;
+        window.closeDeleteModal = closeDeleteModal;
+        window.closeEditComponentModal = closeEditComponentModal;
+        window.closeEditCategoryModal = closeEditCategoryModal;
+    </script>
+</body>
+</html>

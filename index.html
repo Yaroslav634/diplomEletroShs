@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Конфигуратор щитового оборудования - АО "Электрощит-Самара"</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-container">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <div class="logo-text">
+                        <h1>⚡ Электрощит-Самара</h1>
+                        <p>Конфигуратор щитового оборудования</p>
+                    </div>
+                </div>
+                
+                <ul class="nav-menu">
+                    <li><a href="#configurator" class="nav-link active"><i class="fas fa-cogs"></i> Конфигуратор</a></li>
+                    <li><a href="#catalog" class="nav-link"><i class="fas fa-list"></i> Каталог</a></li>
+                    <li><a href="/orders.html" class="nav-link"><i class="fas fa-box"></i> Мои заказы</a></li>
+                    
+                    <!-- Переключатель темы -->
+                    <li>
+                        <div class="theme-switch-wrapper">
+                            <label class="theme-switch">
+                                <input type="checkbox" id="theme-toggle">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </li>
+                    
+                    <li>
+                        <div id="authSection">
+                            <button class="btn-login" onclick="showLoginModal()">
+                                <i class="fas fa-sign-in-alt"></i> Вход
+                            </button>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </header>
+    
+    <div class="container">
+        <!-- Компактный статус подключения -->
+        <div class="connection-status-compact" id="statusCard">
+            <div class="status-indicator">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="dbStatus">Проверка подключения...</span>
+            </div>
+            <button onclick="checkConnection()" class="check-connection-btn">
+                <i class="fas fa-sync-alt"></i> Проверить
+            </button>
+        </div>
+        
+        <!-- Конфигуратор -->
+        <section id="configurator" class="section">
+            <div class="section-header">
+                <h2>
+                    <i class="fas fa-cogs" style="color: var(--primary-color);"></i>
+                    Конфигуратор оборудования
+                </h2>
+                <p>Выберите компоненты и создайте свою конфигурацию щита</p>
+            </div>
+            
+            <div class="configurator-grid">
+                <!-- Категории -->
+                <div class="configurator-panel">
+                    <h3><i class="fas fa-folder"></i> Категории</h3>
+                    <div class="categories-list" id="categoriesList">
+                        <div class="empty-message">Загрузка категорий...</div>
+                    </div>
+                </div>
+                
+                <!-- Компоненты -->
+                <div class="configurator-panel">
+                    <h3><i class="fas fa-microchip"></i> Компоненты</h3>
+                    
+                    <div class="search-box">
+                        <input type="text" id="searchComponents" class="search-input" placeholder="Поиск компонентов...">
+                        <i class="fas fa-search search-icon"></i>
+                    </div>
+                    
+                    <div class="components-list" id="componentsList">
+                        <div class="empty-message">Выберите категорию</div>
+                    </div>
+                </div>
+                
+                <!-- Корзина и итог -->
+                <div class="configurator-panel">
+                    <h3><i class="fas fa-shopping-cart"></i> Ваша конфигурация</h3>
+                    
+                    <div class="selected-list" id="selectedComponents">
+                        <div class="empty-message">Нет выбранных компонентов</div>
+                    </div>
+                    
+                    <div class="services-section">
+                        <h4><i class="fas fa-tools"></i> Дополнительные услуги</h4>
+                        <div class="services-list" id="servicesList">
+                            <div class="empty-message">Загрузка услуг...</div>
+                        </div>
+                    </div>
+                    
+                    <div class="total-section">
+                        <h4>ИТОГОВАЯ СТОИМОСТЬ:</h4>
+                        <div class="total-price" id="totalPrice">0 ₽</div>
+                        
+                        <button class="btn-primary" id="saveConfigBtn" onclick="showOrderForm()" disabled>
+                            <i class="fas fa-shopping-cart"></i> Оформить заказ
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Форма для создания заказа -->
+            <div class="customer-form" id="customerFormSection" style="display: none;">
+                <h3><i class="fas fa-file-alt"></i> Оформление заказа</h3>
+                <form id="orderForm" onsubmit="submitOrder(event)">
+                    <div class="form-group">
+                        <label><i class="fas fa-user"></i> Ваше имя *</label>
+                        <input type="text" id="customerName" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i class="fas fa-envelope"></i> Email</label>
+                        <input type="email" id="customerEmail">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i class="fas fa-phone"></i> Телефон</label>
+                        <input type="tel" id="customerPhone" placeholder="+7 (999) 123-45-67">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i class="fas fa-map-marker-alt"></i> Адрес (для доставки)</label>
+                        <input type="text" id="customerAddress" placeholder="г. Самара, ул. Ленина, д. 1">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i class="fas fa-truck"></i> Способ доставки</label>
+                        <select id="deliveryMethod" onchange="toggleDeliveryAddress()">
+                            <option value="pickup">Самовывоз (со склада)</option>
+                            <option value="delivery">Доставка курьером</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group" id="deliveryAddressGroup" style="display: none;">
+                        <label><i class="fas fa-map-pin"></i> Адрес доставки</label>
+                        <input type="text" id="deliveryAddress" placeholder="Укажите адрес доставки">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i class="fas fa-credit-card"></i> Способ оплаты</label>
+                        <select id="paymentMethod">
+                            <option value="cash">Наличными при получении</option>
+                            <option value="card">Банковской картой</option>
+                            <option value="invoice">По счету (для юр. лиц)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i class="fas fa-tag"></i> Название конфигурации</label>
+                        <input type="text" id="configName" value="Моя конфигурация">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i class="fas fa-comment"></i> Комментарий к заказу</label>
+                        <textarea id="comments" rows="3" placeholder="Дополнительные пожелания..."></textarea>
+                    </div>
+                    
+                    <!-- Сводка по стоимости -->
+                    <div class="total-summary">
+                        <div class="summary-row">
+                            <span>Компоненты:</span>
+                            <span id="summaryComponents">0 ₽</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Услуги:</span>
+                            <span id="summaryServices">0 ₽</span>
+                        </div>
+                        <div class="summary-row total">
+                            <span>Итого к оплате:</span>
+                            <span id="summaryTotal">0 ₽</span>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-check-circle"></i> Подтвердить заказ
+                    </button>
+                </form>
+            </div>
+        </section>
+        
+        <!-- Каталог -->
+        <section id="catalog" class="section">
+            <div class="section-header">
+                <h2>
+                    <i class="fas fa-list" style="color: var(--primary-color);"></i>
+                    Каталог оборудования
+                </h2>
+                <p>Полный перечень доступного оборудования</p>
+            </div>
+            
+            <div class="catalog-controls">
+                <div class="search-box" style="flex: 1;">
+                    <input type="text" id="catalogSearch" class="search-input" placeholder="Поиск по каталогу...">
+                    <i class="fas fa-search search-icon"></i>
+                </div>
+                <select id="catalogCategory" class="category-select">
+                    <option value="">Все категории</option>
+                </select>
+            </div>
+            
+            <div class="catalog-grid" id="catalogGrid">
+                <div class="empty-message">Загрузка каталога...</div>
+            </div>
+        </section>
+    </div>
+    
+    <!-- Модальное окно входа/регистрации -->
+    <div class="modal" id="authModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-user-lock"></i> <span id="modalTitle">Вход</span></h2>
+                <span class="close" onclick="closeModal()">&times;</span>
+            </div>
+            
+            <div id="loginForm">
+                <div class="form-group">
+                    <label>Имя пользователя</label>
+                    <input type="text" id="loginUsername" placeholder="admin / manager / user">
+                </div>
+                <div class="form-group">
+                    <label>Пароль</label>
+                    <input type="password" id="loginPassword" placeholder="admin123 / manager123 / user123">
+                </div>
+                <button onclick="login()" class="btn-primary" style="margin-bottom: 10px;">Войти</button>
+                <button onclick="showRegisterForm()" class="btn-secondary" style="width: 100%;">Зарегистрироваться</button>
+                <div id="loginError" class="error-message"></div>
+            </div>
+            
+            <div id="registerForm" style="display: none;">
+                <div class="form-group">
+                    <label>Имя пользователя *</label>
+                    <input type="text" id="regUsername">
+                </div>
+                <div class="form-group">
+                    <label>Пароль *</label>
+                    <input type="password" id="regPassword">
+                </div>
+                <div class="form-group">
+                    <label>Подтверждение пароля *</label>
+                    <input type="password" id="regPassword2">
+                </div>
+                <div class="form-group">
+                    <label>Email *</label>
+                    <input type="email" id="regEmail">
+                </div>
+                <div class="form-group">
+                    <label>ФИО *</label>
+                    <input type="text" id="regFullName">
+                </div>
+                <div class="form-group">
+                    <label>Телефон</label>
+                    <input type="tel" id="regPhone">
+                </div>
+                <button onclick="register()" class="btn-primary" style="margin-bottom: 10px;">Зарегистрироваться</button>
+                <button onclick="showLoginForm()" class="btn-secondary" style="width: 100%;">Назад ко входу</button>
+                <div id="registerError" class="error-message"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Уведомление об успешном создании заказа -->
+    <div id="orderSuccessNotification" class="order-success-notification" style="display: none;">
+        <h3>
+            <i class="fas fa-check-circle"></i>
+            Заказ успешно создан!
+        </h3>
+        <p id="orderSuccessMessage">Ваш заказ №ORD-12345 успешно оформлен.</p>
+        <div class="order-success-actions">
+            <button class="btn-yes" onclick="goToMyOrders()">
+                <i class="fas fa-box"></i> Посмотреть заказы
+            </button>
+            <button class="btn-no" onclick="closeSuccessNotification()">
+                <i class="fas fa-times"></i> Закрыть
+            </button>
+        </div>
+    </div>
+    
+    <footer>
+        <div class="container">
+            <div class="footer-container">
+                <div class="footer-section">
+                    <h3><i class="fas fa-bolt"></i> Электрощит-Самара</h3>
+                    <p>Профессиональный конфигуратор щитового оборудования</p>
+                </div>
+                <div class="footer-section">
+                    <h3><i class="fas fa-link"></i> Быстрые ссылки</h3>
+                    <p><a href="#configurator">Конфигуратор</a></p>
+                    <p><a href="#catalog">Каталог</a></p>
+                    <p><a href="/orders.html">Мои заказы</a></p>
+                </div>
+                <div class="footer-section">
+                    <h3><i class="fas fa-address-book"></i> Контакты</h3>
+                    <p><i class="fas fa-phone"></i> +7 (846) 123-45-67</p>
+                    <p><i class="fas fa-envelope"></i> info@electroshield.ru</p>
+                </div>
+            </div>
+            <div class="copyright">
+                <p>© 2026 АО "Электрощит-Самара". Все права защищены.</p>
+            </div>
+        </div>
+    </footer>
+    
+    <script>
+        const API_BASE_URL = window.location.origin.includes('localhost') 
+            ? `http://localhost:${window.location.port || 3001}/api`
+            : '/api';
+        
+        let currentUser = null;
+        let selectedCategory = null;
+        let selectedComponents = [];
+        let selectedServices = [];
+        let allComponents = [];
+        let allServices = [];
+        let categories = [];
+        let lastCreatedOrder = null;
+        
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', () => {
+            checkConnection();
+            loadCategories();
+            loadComponents();
+            loadServices();
+            checkAuth();
+            initThemeToggle();
+            
+            document.getElementById('searchComponents').addEventListener('input', filterComponents);
+            document.getElementById('catalogSearch').addEventListener('input', filterCatalog);
+            document.getElementById('catalogCategory').addEventListener('change', filterCatalog);
+        });
+        
+        // Инициализация переключателя темы
+        function initThemeToggle() {
+            const themeToggle = document.getElementById('theme-toggle');
+            const currentTheme = localStorage.getItem('theme');
+            
+            if (currentTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                themeToggle.checked = true;
+            }
+            
+            themeToggle.addEventListener('change', function() {
+                if (this.checked) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    document.documentElement.setAttribute('data-theme', 'light');
+                    localStorage.setItem('theme', 'light');
+                }
+            });
+        }
+        
+        // Переключение поля адреса доставки
+        function toggleDeliveryAddress() {
+            const method = document.getElementById('deliveryMethod').value;
+            const group = document.getElementById('deliveryAddressGroup');
+            group.style.display = method === 'delivery' ? 'block' : 'none';
+        }
+        
+        // ПРАВИЛЬНЫЙ РАСЧЕТ итоговой суммы
+        function calculateTotal() {
+            const componentsTotal = selectedComponents.reduce((sum, comp) => {
+                return sum + (parseFloat(comp.price) * (comp.quantity || 1));
+            }, 0);
+            
+            const servicesTotal = selectedServices.reduce((sum, service) => {
+                return sum + parseFloat(service.price || 0);
+            }, 0);
+            
+            const total = componentsTotal + servicesTotal;
+            
+            return {
+                components: componentsTotal,
+                services: servicesTotal,
+                total: total
+            };
+        }
+        
+        // Обновление отображения суммы
+        function updateTotal() {
+            const totals = calculateTotal();
+            
+            document.getElementById('totalPrice').textContent = 
+                new Intl.NumberFormat('ru-RU').format(totals.total) + ' ₽';
+            
+            if (document.getElementById('customerFormSection').style.display === 'block') {
+                updateSummary();
+            }
+            
+            document.getElementById('saveConfigBtn').disabled = selectedComponents.length === 0;
+        }
+        
+        // Обновление сводки по стоимости
+        function updateSummary() {
+            const totals = calculateTotal();
+            
+            document.getElementById('summaryComponents').textContent = 
+                new Intl.NumberFormat('ru-RU').format(totals.components) + ' ₽';
+            document.getElementById('summaryServices').textContent = 
+                new Intl.NumberFormat('ru-RU').format(totals.services) + ' ₽';
+            document.getElementById('summaryTotal').textContent = 
+                new Intl.NumberFormat('ru-RU').format(totals.total) + ' ₽';
+        }
+        
+        // Показать форму заказа
+        function showOrderForm() {
+            if (!currentUser) {
+                showNotification('Необходимо авторизоваться', 'warning');
+                showLoginModal();
+                return;
+            }
+            
+            if (selectedComponents.length === 0) {
+                showNotification('Добавьте хотя бы один компонент', 'warning');
+                return;
+            }
+            
+            updateSummary();
+            document.getElementById('customerFormSection').style.display = 'block';
+            document.getElementById('customerFormSection').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // Показать уведомление об успешном создании заказа
+        function showOrderSuccessNotification(orderNumber) {
+            lastCreatedOrder = orderNumber;
+            document.getElementById('orderSuccessMessage').textContent = 
+                `Ваш заказ №${orderNumber} успешно оформлен.`;
+            document.getElementById('orderSuccessNotification').style.display = 'block';
+            
+            // Автоматически скрыть через 10 секунд
+            setTimeout(() => {
+                closeSuccessNotification();
+            }, 10000);
+        }
+        
+        // Закрыть уведомление
+        function closeSuccessNotification() {
+            document.getElementById('orderSuccessNotification').style.display = 'none';
+        }
+        
+        // Перейти к моим заказам
+        function goToMyOrders() {
+            window.location.href = '/orders.html';
+        }
+        
+       // Отправка заказа - ПОЛНОСТЬЮ ИСПРАВЛЕННАЯ ВЕРСИЯ
+async function submitOrder(event) {
+    event.preventDefault();
+    
+    // Получаем данные из формы
+    const customerName = document.getElementById('customerName').value.trim();
+    const customerEmail = document.getElementById('customerEmail').value.trim();
+    const customerPhone = document.getElementById('customerPhone').value.trim();
+    const customerAddress = document.getElementById('customerAddress').value.trim();
+    const deliveryMethod = document.getElementById('deliveryMethod').value;
+    const deliveryAddress = document.getElementById('deliveryAddress').value.trim();
+    const paymentMethod = document.getElementById('paymentMethod').value;
+    const configName = document.getElementById('configName').value.trim() || 'Моя конфигурация';
+    const comments = document.getElementById('comments').value.trim();
+    
+    // Валидация
+    if (!customerName) {
+        showNotification('Введите ваше имя', 'warning');
+        return;
+    }
+    
+    if (selectedComponents.length === 0) {
+        showNotification('Добавьте хотя бы один компонент', 'warning');
+        return;
+    }
+    
+    // Расчет суммы
+    const totals = calculateTotal();
+    
+    // Подготавливаем компоненты для отправки
+    const componentsForSend = selectedComponents.map(c => ({
+        id: parseInt(c.id),
+        name: String(c.name),
+        price: parseFloat(c.price),
+        quantity: parseInt(c.quantity || 1)
+    }));
+    
+    // Подготавливаем услуги для отправки
+    const servicesForSend = selectedServices.map(s => ({
+        id: parseInt(s.id),
+        name: String(s.name),
+        price: parseFloat(s.price)
+    }));
+    
+    // Формируем данные для отправки
+    const orderData = {
+        customer_name: customerName,
+        customer_email: customerEmail || null,
+        customer_phone: customerPhone || null,
+        customer_address: customerAddress || null,
+        delivery_method: deliveryMethod || 'pickup',
+        delivery_address: deliveryAddress || null,
+        payment_method: paymentMethod || 'cash',
+        config_name: configName,
+        components: componentsForSend,
+        services: servicesForSend,
+        total_amount: totals.total,
+        comments: comments || null
+    };
+    
+    console.log('📦 Отправка заказа:', JSON.stringify(orderData, null, 2));
+    
+    try {
+        showNotification('Создание заказа...', 'info');
+        
+        const response = await fetch(`${API_BASE_URL}/orders`, {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json'
+            },
+            credentials: 'include',
+            body: JSON.stringify(orderData)
+        });
+        
+        // Получаем текст ответа для отладки
+        const responseText = await response.text();
+        console.log('📨 Ответ сервера (сырой):', responseText);
+        
+        // Пробуем распарсить JSON
+        let data;
+        try {
+            data = JSON.parse(responseText);
+        } catch (e) {
+            console.error('❌ Ошибка парсинга ответа:', e);
+            throw new Error('Сервер вернул некорректный ответ');
+        }
+        
+        if (!response.ok) {
+            throw new Error(data.message || `HTTP ошибка ${response.status}`);
+        }
+        
+        if (data.success) {
+            showNotification(`Заказ №${data.orderNumber} успешно создан!`, 'success');
+            
+            // Показываем уведомление с предложением перейти к заказам
+            showOrderSuccessNotification(data.orderNumber);
+            
+            // Очищаем корзину
+            selectedComponents = [];
+            selectedServices = [];
+            updateCart();
+            updateTotal();
+            
+            // Сбрасываем чекбоксы услуг
+            document.querySelectorAll('.service-checkbox').forEach(cb => cb.checked = false);
+            
+            // Сбрасываем форму
+            document.getElementById('orderForm').reset();
+            document.getElementById('customerFormSection').style.display = 'none';
+            
+            // Перезагружаем список компонентов
+            loadComponents();
+            
+        } else {
+            showNotification('Ошибка: ' + (data.message || 'Неизвестная ошибка'), 'error');
+        }
+    } catch (error) {
+        console.error('❌ Ошибка при создании заказа:', error);
+        showNotification('Ошибка при создании заказа: ' + error.message, 'error');
+    }
+}
+        
+        // Проверка авторизации
+        async function checkAuth() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/me`, {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                
+                if (data.success && data.authenticated) {
+                    currentUser = data.user;
+                    
+                    let authHtml = `
+                        <div class="user-menu">
+                            <span><i class="fas fa-user"></i> ${currentUser.full_name}</span>
+                            <span class="role">${currentUser.role === 'admin' ? 'Админ' : 
+                                                  currentUser.role === 'manager' ? 'Менеджер' : 'Пользователь'}</span>
+                    `;
+                    
+                    if (currentUser.role === 'admin' || currentUser.role === 'manager') {
+                        authHtml += `<a href="/admin.html" class="nav-link" style="color: #f39c12; padding: 5px 10px;">
+                                        <i class="fas fa-cog"></i> Админка
+                                    </a>`;
+                    }
+                    
+                    authHtml += `<button onclick="logout()" class="logout-btn">
+                                    <i class="fas fa-sign-out-alt"></i>
+                                </button>
+                            </div>`;
+                    
+                    document.getElementById('authSection').innerHTML = authHtml;
+                    document.getElementById('saveConfigBtn').disabled = false;
+                }
+            } catch (error) {
+                console.error('Ошибка проверки авторизации:', error);
+            }
+        }
+        
+        // Выход
+        async function logout() {
+            try {
+                await fetch(`${API_BASE_URL}/logout`, {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+                currentUser = null;
+                window.location.reload();
+            } catch (error) {
+                showNotification('Ошибка при выходе', 'error');
+            }
+        }
+        
+        // Показать модальное окно входа
+        function showLoginModal() {
+            document.getElementById('authModal').style.display = 'flex';
+            showLoginForm();
+        }
+        
+        function closeModal() {
+            document.getElementById('authModal').style.display = 'none';
+            document.getElementById('loginError').textContent = '';
+            document.getElementById('registerError').textContent = '';
+        }
+        
+        function showLoginForm() {
+            document.getElementById('modalTitle').textContent = 'Вход';
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('registerForm').style.display = 'none';
+        }
+        
+        function showRegisterForm() {
+            document.getElementById('modalTitle').textContent = 'Регистрация';
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('registerForm').style.display = 'block';
+        }
+        
+        // Авторизация
+        async function login() {
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            const errorEl = document.getElementById('loginError');
+            
+            if (!username || !password) {
+                errorEl.textContent = 'Заполните все поля';
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ username, password })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    closeModal();
+                    await checkAuth();
+                    showNotification(`Добро пожаловать, ${data.user.full_name}!`, 'success');
+                } else {
+                    errorEl.textContent = data.message;
+                }
+            } catch (error) {
+                errorEl.textContent = 'Ошибка соединения';
+            }
+        }
+        
+        // Регистрация
+        async function register() {
+            const username = document.getElementById('regUsername').value;
+            const password = document.getElementById('regPassword').value;
+            const password2 = document.getElementById('regPassword2').value;
+            const email = document.getElementById('regEmail').value;
+            const fullName = document.getElementById('regFullName').value;
+            const phone = document.getElementById('regPhone').value;
+            const errorEl = document.getElementById('registerError');
+            
+            if (!username || !password || !email || !fullName) {
+                errorEl.textContent = 'Заполните все обязательные поля';
+                return;
+            }
+            
+            if (password !== password2) {
+                errorEl.textContent = 'Пароли не совпадают';
+                return;
+            }
+            
+            if (password.length < 6) {
+                errorEl.textContent = 'Пароль должен быть не менее 6 символов';
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password, email, full_name: fullName, phone })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showNotification('Регистрация успешна! Теперь войдите в систему.', 'success');
+                    showLoginForm();
+                    document.getElementById('loginUsername').value = username;
+                } else {
+                    errorEl.textContent = data.message;
+                }
+            } catch (error) {
+                errorEl.textContent = 'Ошибка соединения';
+            }
+        }
+        
+        // Проверка подключения - компактная версия
+        async function checkConnection() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/test`);
+                const data = await response.json();
+                
+                const statusEl = document.getElementById('dbStatus');
+                const statusDot = document.getElementById('statusDot');
+                
+                if (data.database?.connected) {
+                    statusEl.innerHTML = `MySQL: ${data.database.name}`;
+                    statusDot.className = 'status-dot connected';
+                } else {
+                    statusEl.innerHTML = 'Ошибка подключения';
+                    statusDot.className = 'status-dot disconnected';
+                }
+            } catch (error) {
+                document.getElementById('dbStatus').innerHTML = 'Ошибка подключения';
+                document.getElementById('statusDot').className = 'status-dot disconnected';
+            }
+        }
+        
+        // Загрузка категорий
+        async function loadCategories() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/categories`);
+                categories = await response.json();
+                
+                const categoriesList = document.getElementById('categoriesList');
+                const catalogSelect = document.getElementById('catalogCategory');
+                
+                if (categories.length === 0) {
+                    categoriesList.innerHTML = '<div class="empty-message">Нет категорий</div>';
+                    return;
+                }
+                
+                categoriesList.innerHTML = categories.map(cat => `
+                    <div class="category-item ${selectedCategory === cat.id ? 'active' : ''}" 
+                         onclick="selectCategory(${cat.id})">
+                        <h4>${cat.name}</h4>
+                        <p>${cat.description || ''}</p>
+                    </div>
+                `).join('');
+                
+                catalogSelect.innerHTML = '<option value="">Все категории</option>' +
+                    categories.map(cat => `<option value="${cat.id}">${cat.name}</option>`).join('');
+                
+            } catch (error) {
+                console.error('Ошибка загрузки категорий:', error);
+            }
+        }
+        
+        function selectCategory(categoryId) {
+            selectedCategory = selectedCategory === categoryId ? null : categoryId;
+            loadComponents();
+        }
+        
+        // Загрузка компонентов
+        async function loadComponents() {
+            try {
+                let url = `${API_BASE_URL}/components`;
+                if (selectedCategory) {
+                    url += `?category_id=${selectedCategory}`;
+                }
+                
+                const response = await fetch(url);
+                allComponents = await response.json();
+                
+                const componentsList = document.getElementById('componentsList');
+                
+                if (allComponents.length === 0) {
+                    componentsList.innerHTML = '<div class="empty-message">Нет компонентов</div>';
+                    return;
+                }
+                
+                componentsList.innerHTML = allComponents.map(comp => {
+                    const isSelected = selectedComponents.some(c => c.id === comp.id);
+                    return `
+                        <div class="component-item">
+                            <div class="component-info">
+                                <h4>${comp.name}</h4>
+                                <p>${comp.description || ''}</p>
+                                <p>Производитель: ${comp.manufacturer || 'Не указан'}</p>
+                                ${comp.power_rating ? `<p>Мощность: ${comp.power_rating}</p>` : ''}
+                            </div>
+                            <div class="component-details">
+                                <div class="component-price">${new Intl.NumberFormat('ru-RU').format(comp.price)} ₽</div>
+                                <button class="add-btn" onclick="addToCart(${comp.id})" ${isSelected ? 'disabled' : ''}>
+                                    <i class="fas fa-${isSelected ? 'check' : 'plus'}"></i>
+                                    ${isSelected ? 'Добавлено' : 'Добавить'}
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                
+                filterComponents();
+                
+            } catch (error) {
+                console.error('Ошибка загрузки компонентов:', error);
+            }
+        }
+        
+        function filterComponents() {
+            const searchTerm = document.getElementById('searchComponents').value.toLowerCase();
+            const items = document.querySelectorAll('#componentsList .component-item');
+            
+            items.forEach(item => {
+                const text = item.textContent.toLowerCase();
+                item.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        }
+        
+        function addToCart(componentId) {
+            const component = allComponents.find(c => c.id === componentId);
+            if (!component || selectedComponents.some(c => c.id === componentId)) return;
+            
+            selectedComponents.push({
+                ...component,
+                quantity: 1
+            });
+            
+            updateCart();
+            updateTotal();
+            loadComponents();
+        }
+        
+        function removeFromCart(componentId) {
+            selectedComponents = selectedComponents.filter(c => c.id !== componentId);
+            updateCart();
+            updateTotal();
+            loadComponents();
+        }
+        
+        function updateCart() {
+            const cartEl = document.getElementById('selectedComponents');
+            
+            if (selectedComponents.length === 0) {
+                cartEl.innerHTML = '<div class="empty-message">Нет выбранных компонентов</div>';
+            } else {
+                cartEl.innerHTML = selectedComponents.map(comp => `
+                    <div class="selected-item">
+                        <div>
+                            <h4>${comp.name}</h4>
+                            <p>${new Intl.NumberFormat('ru-RU').format(comp.price)} ₽</p>
+                            <div style="display: flex; align-items: center; gap: 10px; margin-top: 5px;">
+                                <button onclick="changeQuantity(${comp.id}, -1)" class="btn-secondary" style="padding: 5px 10px;">-</button>
+                                <span>${comp.quantity || 1}</span>
+                                <button onclick="changeQuantity(${comp.id}, 1)" class="btn-secondary" style="padding: 5px 10px;">+</button>
+                            </div>
+                        </div>
+                        <button class="remove-btn" onclick="removeFromCart(${comp.id})">×</button>
+                    </div>
+                `).join('');
+            }
+        }
+        
+        function changeQuantity(componentId, delta) {
+            const index = selectedComponents.findIndex(c => c.id === componentId);
+            if (index !== -1) {
+                const newQuantity = (selectedComponents[index].quantity || 1) + delta;
+                if (newQuantity > 0) {
+                    selectedComponents[index].quantity = newQuantity;
+                    updateCart();
+                    updateTotal();
+                }
+            }
+        }
+        
+        // Загрузка услуг
+        async function loadServices() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/services`);
+                allServices = await response.json();
+                
+                const servicesList = document.getElementById('servicesList');
+                
+                if (allServices.length === 0) {
+                    servicesList.innerHTML = '<div class="empty-message">Нет услуг</div>';
+                    return;
+                }
+                
+                servicesList.innerHTML = allServices.map(serv => `
+                    <div class="service-item">
+                        <label>
+                            <input type="checkbox" class="service-checkbox" value="${serv.id}" 
+                                   onchange="toggleService(${serv.id}, ${serv.price}, '${serv.name}')">
+                            ${serv.name} (${new Intl.NumberFormat('ru-RU').format(serv.price)} ₽)
+                        </label>
+                        <span>${serv.description || ''}</span>
+                    </div>
+                `).join('');
+                
+            } catch (error) {
+                console.error('Ошибка загрузки услуг:', error);
+            }
+        }
+        
+        function toggleService(serviceId, price, name) {
+            const checkbox = event.target;
+            
+            if (checkbox.checked) {
+                const service = {
+                    id: serviceId,
+                    name: name,
+                    price: price
+                };
+                selectedServices.push(service);
+                showNotification(`Услуга "${name}" добавлена`, 'success');
+            } else {
+                selectedServices = selectedServices.filter(s => s.id !== serviceId);
+                showNotification(`Услуга "${name}" удалена`, 'info');
+            }
+            
+            updateTotal();
+        }
+        
+        // Фильтрация каталога
+        function filterCatalog() {
+            const searchTerm = document.getElementById('catalogSearch').value.toLowerCase();
+            const categoryId = document.getElementById('catalogCategory').value;
+            
+            let filtered = allComponents;
+            
+            if (categoryId) {
+                filtered = filtered.filter(c => c.category_id == categoryId);
+            }
+            
+            if (searchTerm) {
+                filtered = filtered.filter(c => 
+                    c.name.toLowerCase().includes(searchTerm) ||
+                    (c.description && c.description.toLowerCase().includes(searchTerm)) ||
+                    (c.manufacturer && c.manufacturer.toLowerCase().includes(searchTerm))
+                );
+            }
+            
+            const catalogGrid = document.getElementById('catalogGrid');
+            
+            if (filtered.length === 0) {
+                catalogGrid.innerHTML = '<div class="empty-message">Ничего не найдено</div>';
+                return;
+            }
+            
+            catalogGrid.innerHTML = filtered.map(comp => `
+                <div class="component-card">
+                    <h4>${comp.name}</h4>
+                    <p>${comp.description || ''}</p>
+                    <p><strong>Производитель:</strong> ${comp.manufacturer || 'Не указан'}</p>
+                    ${comp.power_rating ? `<p><strong>Мощность:</strong> ${comp.power_rating}</p>` : ''}
+                    <div class="price">${new Intl.NumberFormat('ru-RU').format(comp.price)} ₽</div>
+                    <button class="btn-secondary" onclick="addToCart(${comp.id})" style="width: 100%;">
+                        <i class="fas fa-cart-plus"></i> Добавить
+                    </button>
+                </div>
+            `).join('');
+        }
+        
+        // Уведомления
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 
+                                                          type === 'error' ? 'exclamation-circle' : 
+                                                          type === 'warning' ? 'exclamation-triangle' : 'info-circle'}"></i> ${message}`;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+        
+        // Глобальные функции
+        window.showLoginModal = showLoginModal;
+        window.closeModal = closeModal;
+        window.showLoginForm = showLoginForm;
+        window.showRegisterForm = showRegisterForm;
+        window.login = login;
+        window.register = register;
+        window.logout = logout;
+        window.selectCategory = selectCategory;
+        window.addToCart = addToCart;
+        window.removeFromCart = removeFromCart;
+        window.changeQuantity = changeQuantity;
+        window.toggleService = toggleService;
+        window.showOrderForm = showOrderForm;
+        window.submitOrder = submitOrder;
+        window.toggleDeliveryAddress = toggleDeliveryAddress;
+        window.checkConnection = checkConnection;
+        window.filterCatalog = filterCatalog;
+        window.goToMyOrders = goToMyOrders;
+        window.closeSuccessNotification = closeSuccessNotification;
+    </script>
+</body>
+</html>

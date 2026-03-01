@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои заявки - Конфигуратор щитового оборудования</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <h1>
+                    <i class="fas fa-clipboard-list" style="color: #3498db;"></i>
+                    Мои заявки
+                </h1>
+                <div>
+                    <a href="/" class="btn btn-primary">
+                        <i class="fas fa-arrow-left"></i> На главную
+                    </a>
+                    <button onclick="logout()" class="btn btn-secondary">
+                        <i class="fas fa-sign-out-alt"></i> Выйти
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <div class="container">
+        <div id="requestsList" class="requests-grid">
+            <div class="empty-message">Загрузка заявок...</div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно деталей заявки -->
+    <div class="modal" id="requestModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-file-alt"></i> <span id="modalRequestNumber"></span></h2>
+                <span class="close" onclick="closeModal()">&times;</span>
+            </div>
+            
+            <div id="requestDetails"></div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE_URL = window.location.origin.includes('localhost') 
+            ? `http://localhost:${window.location.port || 3001}/api`
+            : '/api';
+        
+        let currentUser = null;
+        
+        document.addEventListener('DOMContentLoaded', async () => {
+            await checkAuth();
+            loadRequests();
+        });
+        
+        async function checkAuth() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/me`, {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                
+                if (data.success && data.authenticated) {
+                    currentUser = data.user;
+                } else {
+                    window.location.href = '/';
+                }
+            } catch (error) {
+                console.error('Ошибка авторизации:', error);
+                window.location.href = '/';
+            }
+        }
+        
+        async function logout() {
+            try {
+                await fetch(`${API_BASE_URL}/logout`, {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+                window.location.href = '/';
+            } catch (error) {
+                alert('Ошибка при выходе');
+            }
+        }
+        
+        async function loadRequests() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/my-requests`, {
+                    credentials: 'include'
+                });
+                const requests = await response.json();
+                
+                const listEl = document.getElementById('requestsList');
+                
+                if (requests.length === 0) {
+                    listEl.innerHTML = '<div class="empty-message">У вас пока нет заявок</div>';
+                    return;
+                }
+                
+                listEl.innerHTML = requests.map(req => `
+                    <div class="request-card">
+                        <div class="request-header">
+                            <span class="request-number">${req.request_number}</span>
+                            <span class="status-badge status-${req.status === 'new' ? 'new' : 
+                                                              req.status === 'in_progress' ? 'progress' : 
+                                                              req.status === 'completed' ? 'completed' : 'cancelled'}">
+                                ${req.status === 'new' ? 'Новая' :
+                                  req.status === 'in_progress' ? 'В работе' :
+                                  req.status === 'completed' ? 'Выполнена' : 'Отменена'}
+                            </span>
+                        </div>
+                        
+                        <div class="request-info">
+                            <p><i class="fas fa-calendar"></i> ${new Date(req.created_at).toLocaleDateString()}</p>
+                            <p><i class="fas fa-user"></i> ${req.customer_name}</p>
+                            ${req.customer_phone ? `<p><i class="fas fa-phone"></i> ${req.customer_phone}</p>` : ''}
+                            <p><i class="fas fa-cube"></i> Компонентов: ${req.components_count || 0}</p>
+                        </div>
+                        
+                        <div class="request-total">
+                            ${new Intl.NumberFormat('ru-RU').format(req.total_price)} ₽
+                        </div>
+                        
+                        <div class="request-actions">
+                            <button onclick="viewRequest(${req.id})" class="btn btn-primary btn-small">
+                                <i class="fas fa-eye"></i> Подробнее
+                            </button>
+                            ${req.status === 'new' ? `
+                                <button onclick="cancelRequest(${req.id})" class="btn btn-secondary btn-small">
+                                    <i class="fas fa-times"></i> Отменить
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `).join('');
+                
+            } catch (error) {
+                console.error('Ошибка загрузки заявок:', error);
+                document.getElementById('requestsList').innerHTML = 
+                    '<div class="empty-message">Ошибка загрузки заявок</div>';
+            }
+        }
+        
+        async function viewRequest(id) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/requests/${id}`, {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                
+                if (!data.success) {
+                    alert('Ошибка загрузки заявки');
+                    return;
+                }
+                
+                const request = data.request;
+                const config = data.config;
+                const components = data.components || [];
+                const services = data.services || [];
+                const history = data.history || [];
+                
+                let html = `
+                    <div class="detail-section">
+                        <h3>Основная информация</h3>
+                        <div class="detail-item">
+                            <span>Статус:</span>
+                            <span class="status-badge status-${request.status === 'new' ? 'new' : 
+                                                              request.status === 'in_progress' ? 'progress' : 
+                                                              request.status === 'completed' ? 'completed' : 'cancelled'}">
+                                ${request.status === 'new' ? 'Новая' :
+                                  request.status === 'in_progress' ? 'В работе' :
+                                  request.status === 'completed' ? 'Выполнена' : 'Отменена'}
+                            </span>
+                        </div>
+                        <div class="detail-item"><span>Клиент:</span> <span>${request.customer_name}</span></div>
+                        ${request.customer_email ? `<div class="detail-item"><span>Email:</span> <span>${request.customer_email}</span></div>` : ''}
+                        ${request.customer_phone ? `<div class="detail-item"><span>Телефон:</span> <span>${request.customer_phone}</span></div>` : ''}
+                        <div class="detail-item"><span>Дата создания:</span> <span>${new Date(request.created_at).toLocaleString()}</span></div>
+                        ${request.manager_name ? `<div class="detail-item"><span>Менеджер:</span> <span>${request.manager_name}</span></div>` : ''}
+                    </div>
+                `;
+                
+                if (components.length > 0) {
+                    html += `
+                        <div class="detail-section">
+                            <h3>Компоненты</h3>
+                            ${components.map(c => `
+                                <div class="detail-item">
+                                    <span>${c.name} x${c.quantity}</span>
+                                    <span>${new Intl.NumberFormat('ru-RU').format(c.total_price)} ₽</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+                
+                if (services.length > 0) {
+                    html += `
+                        <div class="detail-section">
+                            <h3>Услуги</h3>
+                            ${services.map(s => `
+                                <div class="detail-item">
+                                    <span>${s.name}</span>
+                                    <span>${new Intl.NumberFormat('ru-RU').format(s.total_price)} ₽</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+                
+                html += `
+                    <div class="detail-section">
+                        <h3>Итого</h3>
+                        <div class="detail-item" style="font-size: 1.2rem; font-weight: bold; color: #27ae60;">
+                            <span>Общая стоимость:</span>
+                            <span>${new Intl.NumberFormat('ru-RU').format(request.total_price)} ₽</span>
+                        </div>
+                    </div>
+                `;
+                
+                if (request.comments) {
+                    html += `
+                        <div class="detail-section">
+                            <h3>Комментарий</h3>
+                            <p style="background: #f8f9fa; padding: 15px; border-radius: 6px;">${request.comments}</p>
+                        </div>
+                    `;
+                }
+                
+                if (history.length > 0) {
+                    html += `
+                        <div class="detail-section">
+                            <h3>История изменений</h3>
+                            ${history.map(h => `
+                                <div class="history-item">
+                                    <div><strong>${h.new_status === 'new' ? 'Новая' :
+                                                h.new_status === 'in_progress' ? 'В работе' :
+                                                h.new_status === 'completed' ? 'Выполнена' : 'Отменена'}</strong></div>
+                                    <small>${new Date(h.created_at).toLocaleString()} - ${h.changed_by_name || 'Система'}</small>
+                                    ${h.comment ? `<div>${h.comment}</div>` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+                
+                if (currentUser.role === 'manager' || currentUser.role === 'admin') {
+                    html += `
+                        <div class="detail-section">
+                            <h3>Управление заявкой</h3>
+                            <select id="statusSelect" style="width: 100%; padding: 10px; margin-bottom: 10px;">
+                                <option value="new" ${request.status === 'new' ? 'selected' : ''}>Новая</option>
+                                <option value="in_progress" ${request.status === 'in_progress' ? 'selected' : ''}>В работе</option>
+                                <option value="completed" ${request.status === 'completed' ? 'selected' : ''}>Выполнена</option>
+                                <option value="cancelled" ${request.status === 'cancelled' ? 'selected' : ''}>Отменена</option>
+                            </select>
+                            <button onclick="updateRequestStatus(${request.id})" class="btn btn-primary" style="width: 100%;">
+                                Обновить статус
+                            </button>
+                        </div>
+                    `;
+                }
+                
+                document.getElementById('modalRequestNumber').textContent = request.request_number;
+                document.getElementById('requestDetails').innerHTML = html;
+                document.getElementById('requestModal').style.display = 'flex';
+                
+            } catch (error) {
+                console.error('Ошибка загрузки деталей:', error);
+                alert('Ошибка загрузки деталей заявки');
+            }
+        }
+        
+        async function updateRequestStatus(id) {
+            const status = document.getElementById('statusSelect').value;
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/requests/${id}/status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ status })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Статус обновлен');
+                    closeModal();
+                    loadRequests();
+                } else {
+                    alert('Ошибка: ' + data.message);
+                }
+            } catch (error) {
+                alert('Ошибка при обновлении статуса');
+            }
+        }
+        
+        function cancelRequest(id) {
+            if (confirm('Отменить заявку?')) {
+                updateRequestStatus(id, 'cancelled');
+            }
+        }
+        
+        function closeModal() {
+            document.getElementById('requestModal').style.display = 'none';
+        }
+        
+        window.logout = logout;
+        window.viewRequest = viewRequest;
+        window.cancelRequest = cancelRequest;
+        window.closeModal = closeModal;
+        window.updateRequestStatus = updateRequestStatus;
+    </script>
+</body>
+</html>
